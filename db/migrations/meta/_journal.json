@@ -15,6 +15,13 @@
       "when": 1796245753264,
       "tag": "0001_damp_human_fly",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796250493202,
+      "tag": "0002_nosy_pixie",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import {
   canAccessSystem,
   canAccessTasks,
   canBlock,
+  canManageTasks,
   canLogin,
   canViewUser,
   canInviteRole,
@@ -73,5 +74,24 @@ describe("barra de baixo", () => {
     expect(navFor("user")).toEqual([]);
     expect(navFor("admin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Perfil"]);
     expect(navFor("superadmin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Sistema", "Perfil"]);
+  });
+});
+
+describe("tarefas do filho", () => {
+  const filho = { id: "u", role: "user" as const, createdBy: "a1" };
+  it("admin não grava tarefa em filho de outro admin", () => {
+    expect(canManageTasks({ id: "a1", role: "admin" }, filho)).toBe(true);
+    expect(canManageTasks({ id: "a2", role: "admin" }, filho)).toBe(false);
+  });
+  it("superadmin mexe em qualquer filho", () => {
+    expect(canManageTasks({ id: "s", role: "superadmin" }, filho)).toBe(true);
+  });
+  it("o filho não mexe nem nas próprias tarefas", () => {
+    expect(canManageTasks({ id: "u", role: "user" }, filho)).toBe(false);
+  });
+  it("tarefa só existe para filho, nunca para admin", () => {
+    const outroAdmin = { id: "a3", role: "admin" as const, createdBy: "s" };
+    expect(canManageTasks({ id: "s", role: "superadmin" }, outroAdmin)).toBe(false);
+    expect(canManageTasks({ id: "a3", role: "admin" }, outroAdmin)).toBe(false);
   });
 });

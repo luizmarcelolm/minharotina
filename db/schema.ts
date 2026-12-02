@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   uuid,
   customType,
+  date,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
@@ -156,3 +157,44 @@ export const profilePhoto = pgTable("profile_photo", {
   bytes: bytea("bytes").notNull(),
   updatedAt: updatedAt(),
 });
+
+/* ---------- Tarefas ---------- */
+
+export const task = pgTable(
+  "task",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    /** Sete dias num número: bit 0 = Seg ... bit 6 = Dom. */
+    days: integer("days").notNull(),
+    position: integer("position").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("task_user_id_idx").on(t.userId)],
+);
+
+export const taskCheck = pgTable(
+  "task_check",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => task.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    status: text("status", { enum: ["pending", "done"] }).notNull().default("pending"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("task_check_task_date_idx").on(t.taskId, t.date),
+    index("task_check_user_date_idx").on(t.userId, t.date),
+  ],
+);

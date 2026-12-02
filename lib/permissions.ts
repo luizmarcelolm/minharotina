@@ -42,6 +42,11 @@ export function canViewUser(actor: Actor, target: Target): boolean {
   return false;
 }
 
+/** Tarefa é do filho. Superadmin mexe em qualquer filho; admin, só nos que convidou. */
+export function canManageTasks(actor: Actor, target: Target): boolean {
+  return canAccessTasks(actor.role) && target.role === "user" && canViewUser(actor, target);
+}
+
 export type NavItem = { href: string; label: string };
 
 /** Barra de baixo. Usuário (filho) não tem barra. */

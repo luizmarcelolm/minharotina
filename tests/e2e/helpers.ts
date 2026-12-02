@@ -52,6 +52,33 @@ export async function expireInvitesOf(creatorId: string) {
     .where(eq(schema.invite.createdBy, creatorId));
 }
 
+export async function tasksOf(userId: string) {
+  return db.select().from(schema.task).where(eq(schema.task.userId, userId));
+}
+
+export async function checksOf(taskId: string) {
+  return db.select().from(schema.taskCheck).where(eq(schema.taskCheck.taskId, taskId));
+}
+
+export async function insertCheck(input: {
+  taskId: string;
+  userId: string;
+  date: string;
+  status: "pending" | "done";
+}) {
+  await db.insert(schema.taskCheck).values({
+    ...input,
+    doneAt: input.status === "done" ? new Date() : null,
+  });
+}
+
+export async function markDone(checkId: string) {
+  await db
+    .update(schema.taskCheck)
+    .set({ status: "done", doneAt: new Date() })
+    .where(eq(schema.taskCheck.id, checkId));
+}
+
 /** Apaga só as contas de teste, dos filhos para os pais. */
 export async function cleanup() {
   for (const role of ["user", "admin", "superadmin"] as const) {

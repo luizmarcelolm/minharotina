@@ -20,3 +20,14 @@ export const clientErrorSchema = z.object({
 });
 
 export const nameSchema = z.string().trim().min(1, "Informe seu nome.").max(80, "Nome muito longo.");
+
+export const taskSchema = z.object({
+  name: z.string().trim().min(1, "Informe o nome da tarefa.").max(80, "Nome muito longo."),
+  description: z.string().trim().max(1000, "Descrição muito longa."),
+  days: z
+    .array(z.coerce.number().int().min(0).max(6))
+    .min(1, "Marque ao menos um dia.")
+    .transform((days) => [...new Set(days)]),
+});
+
+export type TaskInput = z.infer<typeof taskSchema>;

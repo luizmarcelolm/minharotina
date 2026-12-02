@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameSchema, signupSchema } from "./schemas";
+import { nameSchema, signupSchema, taskSchema } from "./schemas";
 
 describe("cadastro", () => {
   const ok = { name: "  Ana ", email: " ANA@Exemplo.com ", password: "12345678" };
@@ -24,5 +24,20 @@ describe("troca de nome", () => {
   it("recusa vazio e longo demais", () => {
     expect(nameSchema.safeParse("   ").success).toBe(false);
     expect(nameSchema.safeParse("a".repeat(81)).success).toBe(false);
+  });
+});
+
+describe("tarefa", () => {
+  const ok = { name: " Escovar os dentes ", description: " Dois minutos ", days: ["0", "2", "2"] };
+  it("normaliza nome, descrição e dias", () => {
+    expect(taskSchema.parse(ok)).toEqual({ name: "Escovar os dentes", description: "Dois minutos", days: [0, 2] });
+  });
+  it("exige nome e ao menos um dia", () => {
+    expect(taskSchema.safeParse({ ...ok, name: "  " }).success).toBe(false);
+    expect(taskSchema.safeParse({ ...ok, days: [] }).success).toBe(false);
+  });
+  it("recusa dia fora de 0 a 6 e descrição enorme", () => {
+    expect(taskSchema.safeParse({ ...ok, days: [7] }).success).toBe(false);
+    expect(taskSchema.safeParse({ ...ok, description: "x".repeat(1001) }).success).toBe(false);
   });
 });
