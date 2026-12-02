@@ -1,0 +1,37 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { whatsappLink } from "../../lib/invite";
+import { idSchema } from "../../lib/schemas";
+import { createInvite, revokeInvite } from "../invites";
+import { appOrigin } from "../origin";
+import { ForbiddenError, requireActor } from "../session";
+
+export type InviteFormState = { link?: string; whatsapp?: string; error?: string };
+
+export async function createInviteAction(role: unknown): Promise<InviteFormState> {
+  const parsed = z.enum(["admin", "user"]).safeParse(role);
+  if (!parsed.success) return { error: "Convite inválido." };
+  try {
+    const actor = await requireActor(["superadmin", "admin"]);
+    const created = await createInvite(actor, parsed.data);
+    if (!created) return { error: "Sem permissão." };
+    const link = `${await appOrigin()}/convite/${created.token}`;
+    revalidatePath("/perfil");
+    revalidatePath("/sistema");
+    return { link, whatsapp: whatsappLink(link) };
+  } catch (error) {
+    if (error instanceof ForbiddenError) return { error: "Sem permissão." };
+    throw error;
+  }
+}
+
+export async function revokeInviteAction(formData: FormData): Promise<void> {
+  const actor = await requireActor(["superadmin", "admin"]);
+  const id = idSchema.safeParse(formData.get("id"));
+  if (!id.success) return;
+  await revokeInvite(actor.id, id.data);
+  revalidatePath("/perfil");
+  revalidatePath("/sistema");
+}

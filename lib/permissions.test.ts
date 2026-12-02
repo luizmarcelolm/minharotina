@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import {
+  canAccessSystem,
+  canAccessTasks,
+  canBlock,
+  canLogin,
+  canViewUser,
+  canInviteRole,
+  navFor,
+} from "./permissions";
+
+describe("acesso", () => {
+  it("conta bloqueada não entra", () => {
+    expect(canLogin("active")).toBe(true);
+    expect(canLogin("blocked")).toBe(false);
+    expect(canLogin("qualquer")).toBe(false);
+  });
+
+  it("filho e admin não abrem Sistema; superadmin abre", () => {
+    expect(canAccessSystem("user")).toBe(false);
+    expect(canAccessSystem("admin")).toBe(false);
+    expect(canAccessSystem("superadmin")).toBe(true);
+  });
+
+  it("filho não acessa Tarefas", () => {
+    expect(canAccessTasks("user")).toBe(false);
+    expect(canAccessTasks("admin")).toBe(true);
+    expect(canAccessTasks("superadmin")).toBe(true);
+  });
+});
+
+describe("convite por papel", () => {
+  it("superadmin convida admin e usuário", () => {
+    expect(canInviteRole("superadmin", "admin")).toBe(true);
+    expect(canInviteRole("superadmin", "user")).toBe(true);
+  });
+  it("admin convida só usuário", () => {
+    expect(canInviteRole("admin", "user")).toBe(true);
+    expect(canInviteRole("admin", "admin")).toBe(false);
+  });
+  it("usuário não convida", () => {
+    expect(canInviteRole("user", "user")).toBe(false);
+    expect(canInviteRole("user", "admin")).toBe(false);
+  });
+});
+
+describe("bloqueio", () => {
+  const sa = { id: "s", role: "superadmin" as const };
+  const admin = { id: "a", role: "admin" as const, createdBy: "s" };
+  it("só o superadmin bloqueia, e só admin", () => {
+    expect(canBlock(sa, admin)).toBe(true);
+    expect(canBlock(admin, { id: "u", role: "user", createdBy: "a" })).toBe(false);
+    expect(canBlock(sa, { id: "u", role: "user", createdBy: "a" })).toBe(false);
+    expect(canBlock({ id: "a", role: "admin" }, admin)).toBe(false);
+  });
+});
+
+describe("visibilidade", () => {
+  const filho = { id: "u", role: "user" as const, createdBy: "a1" };
+  it("admin não vê filho de outro admin", () => {
+    expect(canViewUser({ id: "a1", role: "admin" }, filho)).toBe(true);
+    expect(canViewUser({ id: "a2", role: "admin" }, filho)).toBe(false);
+  });
+  it("superadmin vê todos e filho vê só a si", () => {
+    expect(canViewUser({ id: "s", role: "superadmin" }, filho)).toBe(true);
+    expect(canViewUser({ id: "u", role: "user" }, filho)).toBe(true);
+    expect(canViewUser({ id: "x", role: "user" }, filho)).toBe(false);
+  });
+});
+
+describe("barra de baixo", () => {
+  it("cada papel tem a sua", () => {
+    expect(navFor("user")).toEqual([]);
+    expect(navFor("admin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Perfil"]);
+    expect(navFor("superadmin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Sistema", "Perfil"]);
+  });
+});

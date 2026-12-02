@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #0b1020;
+  color: #f1f5f9;
+  font-size: 1.125rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  .btn {
+    display: flex;
+    min-height: 3rem;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    padding: 0.5rem 1rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: #f59e0b;
+    color: #1c1100;
+  }
+  .btn-secondary {
+    background: #1e293b;
+    color: #f1f5f9;
+  }
+  .btn-danger {
+    background: #7f1d1d;
+    color: #fee2e2;
+  }
+  .field {
+    min-height: 3rem;
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid #334155;
+    background: #111827;
+    padding: 0.5rem 1rem;
+    font-size: 1.125rem;
+  }
+  .card {
+    border-radius: 1rem;
+    background: #111827;
+    padding: 1rem;
+  }
+}
