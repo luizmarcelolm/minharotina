@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickChild, planTodaySync } from "./tasks";
+import { canMarkDate, pickChild, planTodaySync, summarizeDay } from "./tasks";
 
 describe("sincronizar o dia de hoje ao editar", () => {
   it("tarefa que passa a rodar hoje ganha marcação", () => {
@@ -36,5 +36,32 @@ describe("filho da tela de tarefas", () => {
   });
   it("sem filhos devolve nulo", () => {
     expect(pickChild([], "a")).toBeNull();
+  });
+});
+
+describe("resumo do dia", () => {
+  it("conta feitas sobre o total", () => {
+    expect(summarizeDay([{ status: "done" }, { status: "pending" }, { status: "done" }])).toEqual({
+      done: 2,
+      total: 3,
+      allDone: false,
+    });
+  });
+  it("completar a última tarefa conclui o dia", () => {
+    expect(summarizeDay([{ status: "done" }, { status: "done" }]).allDone).toBe(true);
+  });
+  it("desfazer uma tarefa tira o dia de concluído", () => {
+    expect(summarizeDay([{ status: "done" }, { status: "pending" }]).allDone).toBe(false);
+  });
+  it("dia sem tarefa não é concluído", () => {
+    expect(summarizeDay([])).toEqual({ done: 0, total: 0, allDone: false });
+  });
+});
+
+describe("marcar só o dia de hoje", () => {
+  it("hoje pode, ontem e amanhã não", () => {
+    expect(canMarkDate("2026-03-10", "2026-03-10")).toBe(true);
+    expect(canMarkDate("2026-03-09", "2026-03-10")).toBe(false);
+    expect(canMarkDate("2026-03-11", "2026-03-10")).toBe(false);
   });
 });

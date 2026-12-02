@@ -52,6 +52,28 @@ export async function expireInvitesOf(creatorId: string) {
     .where(eq(schema.invite.createdBy, creatorId));
 }
 
+/** Cria uma tarefa direto no banco (atalho só dos testes). `days` usa 0 = Seg ... 6 = Dom. */
+export async function createTaskRow(input: {
+  userId: string;
+  name: string;
+  description?: string;
+  days: number[];
+  position: number;
+}) {
+  const mask = input.days.reduce((m, d) => m | (1 << d), 0);
+  const [row] = await db
+    .insert(schema.task)
+    .values({
+      userId: input.userId,
+      name: input.name,
+      description: input.description ?? "",
+      days: mask,
+      position: input.position,
+    })
+    .returning();
+  return row;
+}
+
 export async function tasksOf(userId: string) {
   return db.select().from(schema.task).where(eq(schema.task.userId, userId));
 }

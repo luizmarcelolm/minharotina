@@ -20,3 +20,22 @@ export function planTodaySync(input: {
 export function pickChild<T extends { id: string }>(children: T[], requestedId?: string | null): T | null {
   return children.find((child) => child.id === requestedId) ?? children[0] ?? null;
 }
+
+export type DayItem = {
+  checkId: string;
+  taskId: string;
+  name: string;
+  description: string;
+  status: CheckStatus;
+};
+
+/** Feitas sobre o total do dia. Dia sem tarefa nunca é "concluído". */
+export function summarizeDay(items: { status: CheckStatus }[]) {
+  const done = items.filter((item) => item.status === "done").length;
+  return { done, total: items.length, allDone: items.length > 0 && done === items.length };
+}
+
+/** O filho só marca o dia de hoje; o que ficou aberto antes não pode mais ser marcado. */
+export function canMarkDate(checkDate: string, today: string): boolean {
+  return checkDate === today;
+}
