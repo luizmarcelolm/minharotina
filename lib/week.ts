@@ -43,3 +43,30 @@ export function tasksForDate<T extends Schedulable & { position: number }>(tasks
     .filter((task) => task.active && runsOn(task.days, date))
     .sort((a, b) => a.position - b.position);
 }
+
+/** Soma (ou subtrai) dias de uma data AAAA-MM-DD. */
+export function addDays(date: string, amount: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + amount)).toISOString().slice(0, 10);
+}
+
+/** Segunda-feira da semana da data. */
+export function weekStart(date: string): string {
+  return addDays(date, -weekdayOf(date));
+}
+
+export function monthStart(date: string): string {
+  return `${date.slice(0, 7)}-01`;
+}
+
+export function monthEnd(date: string): string {
+  const [year, month] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+}
+
+/** Todas as datas de `from` até `to`, inclusive. */
+export function datesBetween(from: string, to: string): string[] {
+  const dates: string[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);
+  return dates;
+}

@@ -186,6 +186,7 @@ test("admin não grava tarefa em filho de outro admin", async ({ browser }) => {
 test("superadmin vê todos os filhos e cria tarefa para qualquer um", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.super);
   await page.getByRole("link", { name: "Tarefas" }).click();
+  await expect(page).toHaveURL(/\/tarefas/);
   const chooser = page.getByRole("navigation", { name: "Escolher filho" });
   await expect(chooser.getByRole("link")).toHaveText(["Filho A", "Filho B"]);
 

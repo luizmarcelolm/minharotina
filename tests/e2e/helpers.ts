@@ -59,6 +59,7 @@ export async function createTaskRow(input: {
   description?: string;
   days: number[];
   position: number;
+  createdAt?: Date;
 }) {
   const mask = input.days.reduce((m, d) => m | (1 << d), 0);
   const [row] = await db
@@ -69,9 +70,19 @@ export async function createTaskRow(input: {
       description: input.description ?? "",
       days: mask,
       position: input.position,
+      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
     })
     .returning();
   return row;
+}
+
+export async function userExists(userId: string): Promise<boolean> {
+  const rows = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId));
+  return rows.length > 0;
+}
+
+export async function checksOfUser(userId: string) {
+  return db.select().from(schema.taskCheck).where(eq(schema.taskCheck.userId, userId));
 }
 
 export async function tasksOf(userId: string) {
