@@ -188,7 +188,9 @@ test("superadmin vê todos os filhos e cria tarefa para qualquer um", async ({ b
   await page.getByRole("link", { name: "Tarefas" }).click();
   await expect(page).toHaveURL(/\/tarefas/);
   const chooser = page.getByRole("navigation", { name: "Escolher filho" });
-  await expect(chooser.getByRole("link")).toHaveText(["Filho A", "Filho B"]);
+  // Outras contas reais podem existir no banco: confere só as de teste.
+  await expect(chooser.getByRole("link", { name: "Filho A", exact: true })).toBeVisible();
+  await expect(chooser.getByRole("link", { name: "Filho B", exact: true })).toBeVisible();
 
   await chooser.getByRole("link", { name: "Filho A" }).click();
   await expect(page.getByText("Tarefas de Filho A")).toBeVisible();

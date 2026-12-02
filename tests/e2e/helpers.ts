@@ -81,6 +81,11 @@ export async function userExists(userId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+export async function createdByOf(userId: string): Promise<string | null> {
+  const [row] = await db.select({ by: schema.user.createdBy }).from(schema.user).where(eq(schema.user.id, userId));
+  return row?.by ?? null;
+}
+
 export async function checksOfUser(userId: string) {
   return db.select().from(schema.taskCheck).where(eq(schema.taskCheck.userId, userId));
 }

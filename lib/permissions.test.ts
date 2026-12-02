@@ -97,22 +97,29 @@ describe("tarefas do filho", () => {
   });
 });
 
-describe("exclusão de usuário", () => {
+describe("exclusão de conta", () => {
   const filho = { id: "u", role: "user" as const, createdBy: "a1" };
-  it("admin exclui só os que convidou", () => {
+  const admin = { id: "a3", role: "admin" as const, createdBy: "s" };
+  it("admin exclui só os usuários que convidou", () => {
     expect(canDeleteUser({ id: "a1", role: "admin" }, filho)).toBe(true);
     expect(canDeleteUser({ id: "a2", role: "admin" }, filho)).toBe(false);
   });
-  it("superadmin exclui qualquer usuário", () => {
-    expect(canDeleteUser({ id: "s", role: "superadmin" }, filho)).toBe(true);
+  it("admin não exclui outro admin nem o superadmin", () => {
+    expect(canDeleteUser({ id: "a1", role: "admin" }, admin)).toBe(false);
+    expect(canDeleteUser({ id: "a1", role: "admin" }, { id: "s", role: "superadmin", createdBy: null })).toBe(false);
+  });
+  it("superadmin exclui quem quiser: usuário, admin e outro superadmin", () => {
+    const sa = { id: "s", role: "superadmin" as const };
+    expect(canDeleteUser(sa, filho)).toBe(true);
+    expect(canDeleteUser(sa, admin)).toBe(true);
+    expect(canDeleteUser(sa, { id: "s2", role: "superadmin", createdBy: null })).toBe(true);
   });
   it("ninguém exclui a si mesmo", () => {
+    expect(canDeleteUser({ id: "s", role: "superadmin" }, { id: "s", role: "superadmin", createdBy: null })).toBe(false);
+    expect(canDeleteUser({ id: "a3", role: "admin" }, admin)).toBe(false);
     expect(canDeleteUser({ id: "u", role: "user" }, filho)).toBe(false);
-    expect(canDeleteUser({ id: "s", role: "superadmin" }, { id: "s", role: "user", createdBy: null })).toBe(false);
   });
-  it("o filho não exclui ninguém e admins não são excluídos por aqui", () => {
+  it("o filho não exclui ninguém", () => {
     expect(canDeleteUser({ id: "x", role: "user" }, filho)).toBe(false);
-    const admin = { id: "a3", role: "admin" as const, createdBy: "s" };
-    expect(canDeleteUser({ id: "s", role: "superadmin" }, admin)).toBe(false);
   });
 });

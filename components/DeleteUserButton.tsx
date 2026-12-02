@@ -3,7 +3,9 @@
 import { useActionState, useRef } from "react";
 import { deleteUserAction, type DeleteUserState } from "@/server/actions/users";
 
-export function DeleteUserButton({ userId, name }: { userId: string; name: string }) {
+type Props = { userId: string; name: string; dependents: number };
+
+export function DeleteUserButton({ userId, name, dependents }: Props) {
   const [state, action, pending] = useActionState<DeleteUserState, FormData>(deleteUserAction, {});
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -26,6 +28,11 @@ export function DeleteUserButton({ userId, name }: { userId: string; name: strin
           <input type="hidden" name="userId" value={userId} />
           <h2 className="text-2xl font-bold">Excluir {name}?</h2>
           <p>Isso apaga a conta e todas as marcações. Não dá para desfazer.</p>
+          {dependents > 0 && (
+            <p>
+              {dependents === 1 ? "A conta convidada por" : "As contas convidadas por"} {name} passam a ficar com você.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <button type="button" onClick={() => dialogRef.current?.close()} className="btn btn-secondary">
               Cancelar

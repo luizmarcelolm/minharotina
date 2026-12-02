@@ -5,6 +5,7 @@ import {
   checksOfUser,
   cleanup,
   createAccount,
+  createdByOf,
   createTaskRow,
   insertCheck,
   resetRateLimit,
@@ -123,11 +124,11 @@ test("admin com um filho abre nele; não vê filho de outro admin", async ({ bro
 
 test("superadmin acompanha todo mundo", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.super);
-  await expect(page.getByRole("navigation", { name: "Escolher filho" }).getByRole("link")).toHaveText([
-    "Ana",
-    "Bia",
-    "Caio",
-  ]);
+  // Outras contas reais podem existir no banco: confere só as de teste.
+  const chooser = page.getByRole("navigation", { name: "Escolher filho" });
+  for (const name of ["Ana", "Bia", "Caio"]) {
+    await expect(chooser.getByRole("link", { name, exact: true })).toBeVisible();
+  }
   await page.getByRole("link", { name: "Caio" }).click();
   await expect(page.getByText("Rotina de Caio")).toBeVisible();
   await context.close();
@@ -190,13 +191,59 @@ test("admin não exclui filho de outro admin", async ({ browser }) => {
   await expect(caioCard.getByRole("alert")).toHaveText("Sem permissão.");
   expect(await userExists(ids.ana)).toBe(true);
   expect(await userExists(ids.caio)).toBe(true);
+
+  // Nem outro admin: aponta o formulário para o admin A.
+  await caioCard.getByRole("button", { name: "Excluir Caio" }).click();
+  await caioCard.locator('input[name="userId"]').evaluate((el, id) => ((el as HTMLInputElement).value = id), ids.adminA);
+  await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();
+  await expect.poll(async () => userExists(ids.adminA)).toBe(true);
+  expect(await userExists(ids.caio)).toBe(true);
+  await context.close();
+});
+
+test("superadmin exclui um admin e os usuários dele passam para ele", async ({ browser }) => {
+  const { context, page } = await openAs(browser, emails.super);
+  await page.getByRole("link", { name: "Perfil" }).click();
+  // Todas as contas, menos a dele mesmo (outras contas reais podem aparecer também).
+  for (const id of [ids.adminA, ids.adminB, ids.ana, ids.caio]) {
+    await expect(page.locator(`li[data-user="${id}"]`)).toHaveCount(1);
+  }
+  await expect(page.locator(`li[data-user="${ids.super}"]`)).toHaveCount(0);
+
+  const adminBCard = page.locator(`li[data-user="${ids.adminB}"]`);
+  await expect(adminBCard).toContainText("Admin");
+  await adminBCard.getByRole("button", { name: "Excluir Admin PB" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("passam a ficar com você");
+  await dialog.getByRole("button", { name: "Excluir", exact: true }).click();
+  await expect(adminBCard).toHaveCount(0);
+
+  expect(await userExists(ids.adminB)).toBe(false);
+  // O filho dele continua, com tarefas e marcações, agora com o superadmin.
+  expect(await userExists(ids.caio)).toBe(true);
+  expect(await createdByOf(ids.caio)).toBe(ids.super);
+  expect(await tasksOf(ids.caio)).toHaveLength(1);
+  expect(await checksOfUser(ids.caio)).toHaveLength(1);
+
+  // O admin excluído não entra mais.
+  await resetRateLimit();
+  const gone = await browser.newContext({ ...test.info().project.use });
+  const gonePage = await gone.newPage();
+  await gonePage.goto("/login");
+  await gonePage.getByLabel("E-mail").fill(emails.adminB);
+  await gonePage.getByLabel("Senha").fill(PASSWORD);
+  await gonePage.getByRole("button", { name: "Entrar" }).click();
+  await expect(gonePage.getByText("E-mail ou senha incorretos.")).toBeVisible();
+  await gone.close();
   await context.close();
 });
 
 test("superadmin exclui qualquer usuário", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.super);
   await page.getByRole("link", { name: "Perfil" }).click();
-  await expect(page.locator("li[data-user]")).toHaveCount(2); // Ana e Caio
+  for (const id of [ids.adminA, ids.ana, ids.caio]) {
+    await expect(page.locator(`li[data-user="${id}"]`)).toHaveCount(1);
+  }
   const caioCard = page.locator(`li[data-user="${ids.caio}"]`);
   await caioCard.getByRole("button", { name: "Excluir Caio" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();

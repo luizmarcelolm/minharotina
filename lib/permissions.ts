@@ -48,13 +48,13 @@ export function canManageTasks(actor: Actor, target: Target): boolean {
 }
 
 /**
- * Excluir apaga a conta e as marcações. Só se exclui usuário (filho): o superadmin
- * qualquer um; o admin só os que convidou. Ninguém exclui a si mesmo.
+ * Excluir apaga a conta e as marcações. O superadmin exclui quem quiser; o admin só
+ * os usuários que convidou. Ninguém exclui a si mesmo.
  */
 export function canDeleteUser(actor: Actor, target: Target): boolean {
-  if (actor.id === target.id || target.role !== "user") return false;
+  if (actor.id === target.id) return false;
   if (actor.role === "superadmin") return true;
-  return actor.role === "admin" && target.createdBy === actor.id;
+  return actor.role === "admin" && target.role === "user" && target.createdBy === actor.id;
 }
 
 export type NavItem = { href: string; label: string };

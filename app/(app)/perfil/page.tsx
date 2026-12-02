@@ -9,13 +9,14 @@ export default async function PerfilPage() {
   if (user.role === "user") return <h1 className="text-3xl font-bold">Perfil</h1>;
 
   const users = await listDeletableUsers(user);
+  const roleLabel = { superadmin: "Superadmin", admin: "Admin", user: "Usuário" } as const;
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
       <InviteBox role="user" label="Convidar usuário" />
       <OpenInvites creatorId={user.id} />
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Usuários</h2>
+        <h2 className="text-xl font-semibold">{user.role === "superadmin" ? "Contas" : "Usuários"}</h2>
         {users.length === 0 ? (
           <p className="text-slate-400">Nenhum usuário ainda.</p>
         ) : (
@@ -23,10 +24,12 @@ export default async function PerfilPage() {
             {users.map((u) => (
               <li key={u.id} data-user={u.id} className="card space-y-3">
                 <div>
-                  <p className="font-semibold">{u.name}</p>
+                  <p className="font-semibold">
+                    {u.name} <span className="ml-1 text-sm font-normal text-slate-400">· {roleLabel[u.role]}</span>
+                  </p>
                   <p className="text-sm text-slate-400">{u.email}</p>
                 </div>
-                <DeleteUserButton userId={u.id} name={u.name} />
+                <DeleteUserButton userId={u.id} name={u.name} dependents={u.dependents} />
               </li>
             ))}
           </ul>
