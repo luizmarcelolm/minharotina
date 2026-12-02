@@ -30,7 +30,8 @@ export function DeleteUserButton({ userId, name, dependents }: Props) {
           <p>Isso apaga a conta e todas as marcações. Não dá para desfazer.</p>
           {dependents > 0 && (
             <p>
-              {dependents === 1 ? "A conta convidada por" : "As contas convidadas por"} {name} passam a ficar com você.
+              {dependents === 1 ? "A conta convidada por" : `As ${dependents} contas convidadas por`} {name}{" "}
+              {dependents === 1 ? "também será excluída." : "também serão excluídas."}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">

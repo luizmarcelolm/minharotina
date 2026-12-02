@@ -5,7 +5,6 @@ import {
   checksOfUser,
   cleanup,
   createAccount,
-  createdByOf,
   createTaskRow,
   insertCheck,
   resetRateLimit,
@@ -201,7 +200,7 @@ test("admin não exclui filho de outro admin", async ({ browser }) => {
   await context.close();
 });
 
-test("superadmin exclui um admin e os usuários dele passam para ele", async ({ browser }) => {
+test("superadmin exclui um admin e os usuários dele vão junto", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.super);
   await page.getByRole("link", { name: "Perfil" }).click();
   // Todas as contas, menos a dele mesmo (outras contas reais podem aparecer também).
@@ -214,42 +213,57 @@ test("superadmin exclui um admin e os usuários dele passam para ele", async ({ 
   await expect(adminBCard).toContainText("Admin");
   await adminBCard.getByRole("button", { name: "Excluir Admin PB" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("passam a ficar com você");
-  await dialog.getByRole("button", { name: "Excluir", exact: true }).click();
-  await expect(adminBCard).toHaveCount(0);
-
-  expect(await userExists(ids.adminB)).toBe(false);
-  // O filho dele continua, com tarefas e marcações, agora com o superadmin.
+  await expect(dialog).toContainText("também será excluída");
+  // Cancelar não apaga nada.
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  expect(await userExists(ids.adminB)).toBe(true);
   expect(await userExists(ids.caio)).toBe(true);
-  expect(await createdByOf(ids.caio)).toBe(ids.super);
-  expect(await tasksOf(ids.caio)).toHaveLength(1);
-  expect(await checksOfUser(ids.caio)).toHaveLength(1);
 
-  // O admin excluído não entra mais.
-  await resetRateLimit();
-  const gone = await browser.newContext({ ...test.info().project.use });
-  const gonePage = await gone.newPage();
-  await gonePage.goto("/login");
-  await gonePage.getByLabel("E-mail").fill(emails.adminB);
-  await gonePage.getByLabel("Senha").fill(PASSWORD);
-  await gonePage.getByRole("button", { name: "Entrar" }).click();
-  await expect(gonePage.getByText("E-mail ou senha incorretos.")).toBeVisible();
-  await gone.close();
+  await adminBCard.getByRole("button", { name: "Excluir Admin PB" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();
+  await expect(adminBCard).toHaveCount(0);
+  await expect(page.locator(`li[data-user="${ids.caio}"]`)).toHaveCount(0);
+
+  // O admin e o filho dele somem, com tarefas e marcações.
+  expect(await userExists(ids.adminB)).toBe(false);
+  expect(await userExists(ids.caio)).toBe(false);
+  expect(await tasksOf(ids.caio)).toHaveLength(0);
+  expect(await checksOfUser(ids.caio)).toHaveLength(0);
+
+  // Quem é de outro admin não é tocado.
+  expect(await userExists(ids.adminA)).toBe(true);
+  expect(await userExists(ids.ana)).toBe(true);
+  expect(await tasksOf(ids.ana)).toHaveLength(2);
+  expect(await checksOfUser(ids.ana)).toHaveLength(2);
+
+  // Nenhum dos dois entra mais.
+  for (const email of [emails.adminB, emails.caio]) {
+    await resetRateLimit();
+    const gone = await browser.newContext({ ...test.info().project.use });
+    const gonePage = await gone.newPage();
+    await gonePage.goto("/login");
+    await gonePage.getByLabel("E-mail").fill(email);
+    await gonePage.getByLabel("Senha").fill(PASSWORD);
+    await gonePage.getByRole("button", { name: "Entrar" }).click();
+    await expect(gonePage.getByText("E-mail ou senha incorretos.")).toBeVisible();
+    await gone.close();
+  }
   await context.close();
 });
 
 test("superadmin exclui qualquer usuário", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.super);
   await page.getByRole("link", { name: "Perfil" }).click();
-  for (const id of [ids.adminA, ids.ana, ids.caio]) {
+  for (const id of [ids.adminA, ids.ana]) {
     await expect(page.locator(`li[data-user="${id}"]`)).toHaveCount(1);
   }
-  const caioCard = page.locator(`li[data-user="${ids.caio}"]`);
-  await caioCard.getByRole("button", { name: "Excluir Caio" }).click();
+  const anaCard = page.locator(`li[data-user="${ids.ana}"]`);
+  await anaCard.getByRole("button", { name: "Excluir Ana" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();
-  await expect(caioCard).toHaveCount(0);
-  expect(await userExists(ids.caio)).toBe(false);
-  expect(await userExists(ids.ana)).toBe(true);
-  expect(await checksOfUser(ids.ana)).toHaveLength(2);
+  await expect(anaCard).toHaveCount(0);
+  expect(await userExists(ids.ana)).toBe(false);
+  expect(await tasksOf(ids.ana)).toHaveLength(0);
+  expect(await checksOfUser(ids.ana)).toHaveLength(0);
+  expect(await userExists(ids.adminA)).toBe(true); // o admin dela continua
   await context.close();
 });

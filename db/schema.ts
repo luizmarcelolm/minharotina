@@ -40,7 +40,7 @@ export const user = pgTable(
     image: text("image"),
     role: text("role", { enum: ["superadmin", "admin", "user"] }).notNull().default("user"),
     status: text("status", { enum: ["active", "blocked"] }).notNull().default("active"),
-    createdBy: text("created_by").references((): AnyPgColumn => user.id, { onDelete: "restrict" }),
+    createdBy: text("created_by").references((): AnyPgColumn => user.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
