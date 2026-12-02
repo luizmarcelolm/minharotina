@@ -1,13 +1,11 @@
-import { neon } from "@neondatabase/serverless";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, like } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/neon-http";
-import * as schema from "../../db/schema";
+import { connect, schema } from "../../db/connect";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL ausente. Rode com npm run test:e2e.");
 
-export const db = drizzle(neon(url), { schema });
+export const db = connect(url);
 export const PASSWORD = "senha-de-teste-123";
 const DOMAIN = "@minharotina.test";
 
@@ -16,9 +14,20 @@ export function testEmail(label: string): string {
 }
 
 export async function createSuperadmin(email: string) {
+  return createAccount({ email, name: "Super Teste", role: "superadmin", createdBy: null });
+}
+
+/** Cria uma conta direto no banco, sem passar pelo convite (atalho só dos testes). */
+export async function createAccount(input: {
+  email: string;
+  name: string;
+  role: "superadmin" | "admin" | "user";
+  createdBy: string | null;
+}) {
+  const { email, name, role, createdBy } = input;
   const id = crypto.randomUUID();
   await db.batch([
-    db.insert(schema.user).values({ id, name: "Super Teste", email, role: "superadmin" }),
+    db.insert(schema.user).values({ id, name, email, role, createdBy }),
     db.insert(schema.account).values({
       id: crypto.randomUUID(),
       accountId: id,
@@ -28,6 +37,11 @@ export async function createSuperadmin(email: string) {
     }),
   ]);
   return id;
+}
+
+/** O limitador de login (poucas tentativas por IP) barra testes seguidos; zera antes de entrar. */
+export async function resetRateLimit() {
+  await db.delete(schema.rateLimit);
 }
 
 /** Vence o convite mais recente de quem o criou (simula as 24 horas). */

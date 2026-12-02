@@ -8,8 +8,17 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  customType,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+
+/** bytea: grava como texto hexadecimal e aceita Buffer ou hex na leitura. */
+const bytea = customType<{ data: Buffer; driverData: Buffer | string }>({
+  dataType: () => "bytea",
+  toDriver: (value) => "\\x" + value.toString("hex"),
+  fromDriver: (value) =>
+    Buffer.isBuffer(value) ? value : Buffer.from(String(value).replace(/^\\x/, ""), "hex"),
+});
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -136,3 +145,14 @@ export const errorLog = pgTable(
     index("error_log_resolved_last_seen_idx").on(t.resolved, t.lastSeenAt),
   ],
 );
+
+/* ---------- Foto de perfil ---------- */
+
+export const profilePhoto = pgTable("profile_photo", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(),
+  bytes: bytea("bytes").notNull(),
+  updatedAt: updatedAt(),
+});

@@ -19,7 +19,9 @@ export function LoginForm() {
       password: String(data.get("password") ?? ""),
     });
     if (failure) {
-      setError(failure.status === 403 ? "Conta bloqueada." : "E-mail ou senha incorretos.");
+      if (failure.status === 403) setError("Conta bloqueada.");
+      else if (failure.status === 429) setError("Muitas tentativas. Espere um pouco e tente de novo.");
+      else setError("E-mail ou senha incorretos.");
       setBusy(false);
       return;
     }

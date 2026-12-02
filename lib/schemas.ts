@@ -18,3 +18,5 @@ export const clientErrorSchema = z.object({
   stack: z.string().max(20000).optional(),
   route: z.string().max(300),
 });
+
+export const nameSchema = z.string().trim().min(1, "Informe seu nome.").max(80, "Nome muito longo.");

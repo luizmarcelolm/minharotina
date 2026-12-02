@@ -1,5 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { PASSWORD, cleanup, createSuperadmin, expireInvitesOf, testEmail } from "./helpers";
+import {
+  PASSWORD,
+  cleanup,
+  createSuperadmin,
+  expireInvitesOf,
+  resetRateLimit,
+  testEmail,
+} from "./helpers";
 
 const INVALID = "Convite inválido ou expirado. Peça um novo.";
 
@@ -19,6 +26,7 @@ test.afterAll(async () => {
 });
 
 async function login(page: Page, email: string, password = PASSWORD) {
+  await resetRateLimit();
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);

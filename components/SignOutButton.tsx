@@ -11,7 +11,7 @@ export function SignOutButton() {
     router.refresh();
   }
   return (
-    <button type="button" onClick={signOut} className="min-h-12 px-3 text-base text-slate-300">
+    <button type="button" onClick={signOut} className="btn btn-danger">
       Sair
     </button>
   );

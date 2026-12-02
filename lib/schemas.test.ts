@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signupSchema } from "./schemas";
+import { nameSchema, signupSchema } from "./schemas";
 
 describe("cadastro", () => {
   const ok = { name: "  Ana ", email: " ANA@Exemplo.com ", password: "12345678" };
@@ -14,5 +14,15 @@ describe("cadastro", () => {
   it("e-mail inválido e nome vazio são recusados", () => {
     expect(signupSchema.safeParse({ ...ok, email: "ana" }).success).toBe(false);
     expect(signupSchema.safeParse({ ...ok, name: "  " }).success).toBe(false);
+  });
+});
+
+describe("troca de nome", () => {
+  it("aceita nome normal e tira espaços", () => {
+    expect(nameSchema.parse("  Ana Lima ")).toBe("Ana Lima");
+  });
+  it("recusa vazio e longo demais", () => {
+    expect(nameSchema.safeParse("   ").success).toBe(false);
+    expect(nameSchema.safeParse("a".repeat(81)).success).toBe(false);
   });
 });
