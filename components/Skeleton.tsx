@@ -43,3 +43,16 @@ export function PageSkeleton({ chips = false, rows = 3 }: { chips?: boolean; row
     </div>
   );
 }
+
+/** Conteúdo de uma tela depois de trocar de filho: um cartão de resumo e algumas linhas. */
+export function ContentSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div role="status" aria-busy="true" aria-label="Carregando" className="space-y-4">
+      <span className="flex h-24 animate-pulse flex-col items-center justify-center gap-2 rounded-2xl bg-slate-900">
+        <span className="block h-8 w-24 rounded bg-slate-800" />
+        <span className="block h-3 w-32 rounded bg-slate-800" />
+      </span>
+      <TaskListSkeleton rows={rows} />
+    </div>
+  );
+}

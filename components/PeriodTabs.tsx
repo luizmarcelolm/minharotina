@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Period } from "@/lib/progress";
+import { PendingLabel } from "./PendingLabel";
 
 const OPTIONS: { value: Period; label: string }[] = [
   { value: "dia", label: "Dia" },
@@ -19,7 +20,7 @@ export function PeriodTabs({ period, childId }: { period: Period; childId: strin
             option.value === period ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300"
           }`}
         >
-          {option.label}
+          <PendingLabel>{option.label}</PendingLabel>
         </Link>
       ))}
     </nav>

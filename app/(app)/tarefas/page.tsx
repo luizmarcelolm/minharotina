@@ -1,11 +1,18 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ChildChooser } from "@/components/ChildChooser";
 import { DuplicateChildForm, NewChildForm } from "@/components/ChildForms";
+import { TaskListSkeleton } from "@/components/Skeleton";
 import { TaskForm } from "@/components/TaskForm";
 import { TaskList } from "@/components/TaskList";
 import { pickChild } from "@/lib/tasks";
 import { requirePageUser } from "@/server/session";
 import { listChildren, listTasks } from "@/server/tasks";
+
+/** A lista de tarefas do filho. Fica à parte para a tela mostrar o esqueleto ao trocar de filho. */
+async function ChildTasks({ childId }: { childId: string }) {
+  return <TaskList tasks={await listTasks(childId)} />;
+}
 
 export default async function TarefasPage({ searchParams }: { searchParams: Promise<{ filho?: string }> }) {
   const user = await requirePageUser(["admin", "superadmin"]);
@@ -26,8 +33,6 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const tasks = await listTasks(child.id);
-
   return (
     <>
       <h1 className="text-3xl font-bold">Tarefas</h1>
@@ -44,11 +49,13 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
       )}
       <section className="card space-y-3">
         <h2 className="text-xl font-semibold">Nova tarefa</h2>
-        <TaskForm childId={child.id} submitLabel="Adicionar tarefa" />
+        <TaskForm key={child.id} childId={child.id} submitLabel="Adicionar tarefa" />
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Tarefas</h2>
-        <TaskList tasks={tasks} />
+        <Suspense key={child.id} fallback={<TaskListSkeleton />}>
+          <ChildTasks childId={child.id} />
+        </Suspense>
       </section>
       <section className="card space-y-3">
         <h2 className="text-xl font-semibold">Duplicar para outro filho</h2>

@@ -1,8 +1,10 @@
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { Suspense } from "react";
 import { ChildChooser } from "@/components/ChildChooser";
 import { DayList } from "@/components/DayList";
 import { PeriodTabs } from "@/components/PeriodTabs";
 import { ProgressView } from "@/components/ProgressView";
+import { ContentSkeleton } from "@/components/Skeleton";
 import type { Period } from "@/lib/progress";
 import { pickChild } from "@/lib/tasks";
 import { dateInSaoPaulo } from "@/lib/week";
@@ -13,6 +15,11 @@ import { requirePageUser } from "@/server/session";
 import { listChildren } from "@/server/tasks";
 
 const PERIODS: Period[] = ["dia", "semana", "mes"];
+
+/** O andamento do filho. Fica à parte para a tela mostrar o esqueleto enquanto ele carrega. */
+async function ChildProgress({ childId, period }: { childId: string; period: Period }) {
+  return <ProgressView view={await loadProgress(childId, period)} />;
+}
 
 export default async function HojePage({
   searchParams,
@@ -52,7 +59,6 @@ export default async function HojePage({
     );
   }
   const period = PERIODS.find((p) => p === periodo) ?? "dia";
-  const view = await loadProgress(child.id, period);
 
   return (
     <>
@@ -61,7 +67,9 @@ export default async function HojePage({
       <ChildChooser options={children} selectedId={child.id} basePath="/hoje" keep={{ periodo: period }} />
       <p className="text-slate-400">Rotina de {child.name}</p>
       <PeriodTabs period={period} childId={child.id} />
-      <ProgressView view={view} />
+      <Suspense key={`${child.id}-${period}`} fallback={<ContentSkeleton />}>
+        <ChildProgress childId={child.id} period={period} />
+      </Suspense>
     </>
   );
 }

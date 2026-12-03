@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Child } from "@/server/tasks";
+import { PendingLabel } from "./PendingLabel";
 
 type Props = {
   options: Child[];
@@ -25,8 +26,10 @@ export function ChildChooser({ options, selectedId, basePath, keep = {} }: Props
               c.id === selectedId ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300"
             }`}
           >
-            {c.name}
-            {c.pending && <span className="ml-2 text-xs font-normal opacity-80">(sem conta)</span>}
+            <PendingLabel>
+              {c.name}
+              {c.pending && <span className="ml-2 text-xs font-normal opacity-80">(sem conta)</span>}
+            </PendingLabel>
           </Link>
         );
       })}
