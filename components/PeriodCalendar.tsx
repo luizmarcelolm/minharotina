@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DayItem, DayProgress } from "@/lib/progress";
 import { DAY_LABELS, weekdayOf } from "@/lib/week";
+import { TaskListSkeleton } from "./Skeleton";
 import { TaskStatusList } from "./TaskStatusList";
 
 function cellStyle(day: DayProgress): string {
@@ -21,23 +22,6 @@ function cellLabel(day: DayProgress): string {
 }
 
 const SKELETON_MS = 1000;
-
-/** Marcadores no lugar das tarefas enquanto o dia novo "carrega". */
-function TaskSkeleton() {
-  return (
-    <ul aria-hidden="true" className="space-y-2">
-      {[0, 1, 2].map((i) => (
-        <li key={i} className="flex animate-pulse items-center gap-3 rounded-2xl border-2 border-slate-800 bg-slate-900 p-3">
-          <span className="size-9 shrink-0 rounded-full bg-slate-800" />
-          <span className="flex-1 space-y-2">
-            <span className="block h-4 w-3/4 rounded bg-slate-800" />
-            <span className="block h-3 w-1/3 rounded bg-slate-800" />
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function PeriodCalendar({
   days,
@@ -98,7 +82,7 @@ export function PeriodCalendar({
           {DAY_LABELS[weekdayOf(selected)]}, {selected.slice(8)}/{selected.slice(5, 7)}
         </h3>
         {loading ? (
-          <TaskSkeleton />
+          <TaskListSkeleton />
         ) : items.length === 0 ? (
           <p className="text-slate-400">Nenhuma tarefa neste dia.</p>
         ) : (
