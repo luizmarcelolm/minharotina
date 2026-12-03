@@ -3,7 +3,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Minha Rotina",
+  applicationName: "Minha Rotina",
   description: "Minha Rotina",
+  appleWebApp: { capable: true, title: "Minha Rotina", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
