@@ -32,7 +32,7 @@ test("ícones do manifest existem e têm o tamanho declarado", async ({ request 
   }
 });
 
-test("a página liga o manifest e os ícones, e o título é Minha Rotina", async ({ page }) => {
+test("a página liga o manifest e os ícones, e o título é Minha Rotina", async ({ page, request }) => {
   await page.goto("/login");
   await expect(page).toHaveTitle("Minha Rotina");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
@@ -40,6 +40,14 @@ test("a página liga o manifest e os ícones, e o título é Minha Rotina", asyn
   await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /icon/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0b1020");
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Minha Rotina");
+
+  // O ícone da aba e o do iPhone são servidos de verdade, como PNG.
+  for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
+    const href = await page.locator(selector).first().getAttribute("href");
+    const response = await request.get(href!);
+    expect(response.status(), selector).toBe(200);
+    expect(response.headers()["content-type"], selector).toContain("image/png");
+  }
 });
 
 test("o login mostra o logo e roda no tamanho de celular", async ({ page }) => {

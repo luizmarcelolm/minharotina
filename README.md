@@ -123,7 +123,7 @@ O app tem manifest e ícones, então dá para adicioná-lo à tela inicial com o
 Rotina**: no Android, pelo menu do Chrome em **Instalar app**; no iPhone, pelo Safari em
 **Compartilhar → Adicionar à Tela de Início**. Não há modo offline: o app precisa de internet.
 
-Os ícones vêm de `public/logo.png`. Para gerá-los de novo, rode `node scripts/make-icons.mjs`.
+Os ícones vêm de `public/app-icon.png` (o logo com o nome, `public/logo.png`, fica só na tela de login). Para gerá-los de novo, rode `node scripts/make-icons.mjs`.
 
 ## Publicação
 
