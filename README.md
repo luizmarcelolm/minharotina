@@ -97,9 +97,11 @@ tela, `npm run test:e2e`. Na primeira vez, o Playwright precisa baixar o navegad
 
 ### Testes de tela e o banco
 
-Os testes de tela criam contas `e2e-…@minharotina.test` no banco do `.env.local` e apagam todas
-no fim, sem tocar nas demais. Ainda assim, **antes de ter dados reais, crie um branch `test` no
-Neon** e rode os testes apontando o `DATABASE_URL` para ele.
+Os testes de tela não usam um banco separado: rodam no banco do `.env.local`. Para não sujar
+nada, eles criam contas `e2e-…@minharotina.test` e, no fim, apagam essas contas (com tarefas,
+marcações e fotos) e as linhas do log de erros criadas durante a rodada. Contas e erros que já
+existiam não são tocados. O contador de tentativas de login (`rate_limit`) é zerado a cada
+entrada de teste.
 
 ## Regras que valem saber
 

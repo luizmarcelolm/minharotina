@@ -1,5 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, gte, like } from "drizzle-orm";
 import { connect, schema } from "../../db/connect";
 
 const url = process.env.DATABASE_URL;
@@ -8,6 +8,8 @@ if (!url) throw new Error("DATABASE_URL ausente. Rode com npm run test:e2e.");
 export const db = connect(url);
 export const PASSWORD = "senha-de-teste-123";
 const DOMAIN = "@minharotina.test";
+/** Quando este teste começou: o log de erros criado depois disso é do teste. */
+const STARTED_AT = new Date();
 
 export function testEmail(label: string): string {
   return `e2e-${label}-${Date.now()}${DOMAIN}`;
@@ -117,11 +119,16 @@ export async function markDone(checkId: string) {
     .where(eq(schema.taskCheck.id, checkId));
 }
 
-/** Apaga só as contas de teste, dos filhos para os pais. */
+/**
+ * Apaga o que o teste criou: as contas de teste (dos filhos para os pais, com tudo que é
+ * delas) e as linhas do log de erros nascidas durante a rodada. Erros mais antigos, que já
+ * existiam, ficam como estão.
+ */
 export async function cleanup() {
   for (const role of ["user", "admin", "superadmin"] as const) {
     await db
       .delete(schema.user)
       .where(and(like(schema.user.email, `e2e-%${DOMAIN}`), eq(schema.user.role, role)));
   }
+  await db.delete(schema.errorLog).where(gte(schema.errorLog.createdAt, STARTED_AT));
 }
