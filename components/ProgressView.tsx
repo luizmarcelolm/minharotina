@@ -1,6 +1,7 @@
 import { DAY_LABELS, weekdayOf } from "@/lib/week";
 import type { DayProgress } from "@/lib/progress";
 import type { ProgressView as View } from "@/server/progress";
+import { DoneIcon, PendingIcon } from "./StatusIcons";
 
 function cellStyle(day: DayProgress): string {
   if (day.future) return "bg-slate-900 text-slate-600";
@@ -58,6 +59,11 @@ export function ProgressView({ view }: { view: View }) {
         <p className="text-slate-400">
           {progress.total === 0 ? "Nenhuma tarefa no período" : `feitas · ${percent}%`}
         </p>
+        {progress.total > 0 && (
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
+            <div className="h-full rounded-full bg-green-500" style={{ width: `${percent}%` }} />
+          </div>
+        )}
       </div>
 
       {period === "dia" ? (
@@ -65,18 +71,30 @@ export function ProgressView({ view }: { view: View }) {
           <p className="card text-center">Nada para hoje.</p>
         ) : (
           <ul className="space-y-2">
-            {items.map((item) => (
-              <li
-                key={item.taskId}
-                data-status={item.status}
-                className={`flex items-center justify-between gap-3 rounded-xl p-4 ${
-                  item.status === "done" ? "bg-green-600 text-white" : "bg-slate-800"
-                }`}
-              >
-                <span className="font-semibold break-words">{item.name}</span>
-                <span className="shrink-0 text-sm">{item.status === "done" ? "Feito" : "Pendente"}</span>
-              </li>
-            ))}
+            {items.map((item) => {
+              const done = item.status === "done";
+              return (
+                <li
+                  key={item.taskId}
+                  data-status={item.status}
+                  className={`flex items-center gap-3 rounded-2xl border-2 bg-slate-900 p-3 ${
+                    done ? "border-green-500/70" : "border-amber-400/70"
+                  }`}
+                >
+                  {done ? <DoneIcon /> : <PendingIcon />}
+                  <span
+                    className={`min-w-0 flex-1 text-lg leading-snug font-semibold break-words ${
+                      done ? "text-slate-400 line-through decoration-slate-600" : "text-white"
+                    }`}
+                  >
+                    {item.name}
+                  </span>
+                  <span className={`shrink-0 text-sm font-semibold ${done ? "text-green-400" : "text-amber-400"}`}>
+                    {done ? "Feito" : "Pendente"}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )
       ) : (

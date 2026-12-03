@@ -58,7 +58,7 @@ async function openAs(browser: Browser, email: string) {
 
 const card = (page: Page, name: string) => page.locator("li[data-status]", { hasText: name });
 
-test("a lista é a do dia, na ordem, tudo amarelo", async ({ browser }) => {
+test("a lista é a do dia, na ordem, tudo pendente", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.filho);
   const cards = page.locator("li[data-status]");
   await expect(cards).toHaveCount(3);
@@ -72,7 +72,7 @@ test("a lista é a do dia, na ordem, tudo amarelo", async ({ browser }) => {
   // Botões grandes: no mínimo 48 px.
   const box = await cards.nth(0).getByRole("button", { name: "Feito" }).boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(48);
-  await expect(page.locator("nav")).toHaveCount(0);
+  await expect(page.locator("nav a")).toHaveText(["Tarefas", "Perfil"]);
   await context.close();
 });
 

@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import type { DayItem } from "@/lib/tasks";
+import { summarizeDay, type DayItem } from "@/lib/tasks";
 import { setCheckAction } from "@/server/actions/day";
 import { Confetti } from "./Confetti";
+import { DoneIcon, PendingIcon } from "./StatusIcons";
 
 export function DayList({ items }: { items: DayItem[] }) {
   const router = useRouter();
@@ -50,38 +51,79 @@ export function DayList({ items }: { items: DayItem[] }) {
 
   if (list.length === 0) return <p className="card text-center text-xl">Nada para hoje.</p>;
 
+  const { done: doneCount, total } = summarizeDay(list);
+
   return (
     <>
-      <ul className="space-y-4">
+      <div className="space-y-2">
+        <p className="text-slate-300">
+          <span className="text-2xl font-bold text-white">{doneCount}</span> de {total} feitas
+        </p>
+        <div
+          role="progressbar"
+          aria-label="Tarefas feitas hoje"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={doneCount}
+          className="h-2 overflow-hidden rounded-full bg-slate-800"
+        >
+          <div
+            className="h-full rounded-full bg-green-500 transition-[width] duration-300"
+            style={{ width: `${(doneCount / total) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      <ul className="space-y-2">
         {list.map((item) => {
           const done = item.status === "done";
           return (
             <li
               key={item.checkId}
               data-status={item.status}
-              className={`space-y-3 rounded-2xl p-5 ${
-                done ? "bg-green-600 text-white" : "bg-amber-400 text-slate-950"
+              className={`flex items-center gap-3 rounded-2xl border-2 bg-slate-900 p-3 transition-colors ${
+                done ? "border-green-500/70" : "border-amber-400/70"
               }`}
             >
-              <p className="text-2xl font-bold break-words">{item.name}</p>
-              <div className="grid grid-cols-2 gap-3">
+              {done ? <DoneIcon /> : <PendingIcon />}
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`text-lg leading-snug font-semibold break-words ${
+                    done ? "text-slate-400 line-through decoration-slate-600" : "text-white"
+                  }`}
+                >
+                  {item.name}
+                </p>
                 <button
                   type="button"
                   onClick={() => view(item)}
-                  className="btn bg-white/90 text-slate-900"
+                  className="-mb-1 inline-flex min-h-10 items-center text-sm font-semibold text-slate-400 underline decoration-slate-600 underline-offset-4"
                 >
                   Ver
                 </button>
-                {done ? (
-                  <button type="button" onClick={() => mark(item, false)} className="btn bg-slate-950/70 text-white">
-                    Desfazer
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => mark(item, true)} className="btn bg-slate-950 text-white">
-                    Feito
-                  </button>
-                )}
               </div>
+              {done ? (
+                <button
+                  type="button"
+                  onClick={() => mark(item, false)}
+                  aria-label="Desfazer"
+                  title="Desfazer"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-slate-600 text-slate-300 active:bg-slate-800"
+                >
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 14L4 9l5-5" />
+                    <path d="M4 9h10a6 6 0 010 12h-3" />
+                  </svg>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => mark(item, true)}
+                  className="min-h-12 shrink-0 rounded-xl bg-amber-400 px-5 text-base font-bold text-slate-950 active:bg-amber-300"
+                >
+                  Feito
+                </button>
+              )}
             </li>
           );
         })}
