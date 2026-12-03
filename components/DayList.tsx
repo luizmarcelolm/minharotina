@@ -1,33 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { summarizeDay, type DayItem } from "@/lib/tasks";
 import { setCheckAction } from "@/server/actions/day";
+import { formatTime } from "@/lib/format";
 import { Confetti } from "./Confetti";
-import { DoneIcon, PendingIcon } from "./StatusIcons";
+import { DoneIcon } from "./StatusIcons";
 
 export function DayList({ items }: { items: DayItem[] }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [list, setOptimistic] = useOptimistic(items, (state, change: { id: string; done: boolean }) =>
     state.map((item) =>
-      item.checkId === change.id ? { ...item, status: change.done ? ("done" as const) : ("pending" as const) } : item,
+      item.checkId === change.id
+        ? change.done
+          ? { ...item, status: "done" as const, doneTime: formatTime(new Date()) }
+          : { ...item, status: "pending" as const, doneTime: undefined }
+        : item,
     ),
   );
   const [burst, setBurst] = useState(0);
   const [error, setError] = useState("");
   const [viewing, setViewing] = useState<DayItem | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-
-  // Ao voltar para o app (por exemplo no dia seguinte), busca a lista de hoje.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible") router.refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [router]);
 
   function mark(item: DayItem, done: boolean) {
     setError("");
@@ -85,7 +81,6 @@ export function DayList({ items }: { items: DayItem[] }) {
                 done ? "border-green-500/70" : "border-amber-400/70"
               }`}
             >
-              {done ? <DoneIcon /> : <PendingIcon />}
               <div className="min-w-0 flex-1">
                 <p
                   className={`text-lg leading-snug font-semibold break-words ${
@@ -94,27 +89,30 @@ export function DayList({ items }: { items: DayItem[] }) {
                 >
                   {item.name}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => view(item)}
-                  className="-mb-1 inline-flex min-h-10 items-center text-sm font-semibold text-slate-400 underline decoration-slate-600 underline-offset-4"
-                >
-                  Ver
-                </button>
+                {done && item.doneTime && <p className="text-sm font-semibold text-green-400">Concluída às {item.doneTime}</p>}
+                <div className="mt-1 flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => view(item)}
+                    className="inline-flex min-h-10 items-center text-sm font-semibold text-slate-400 underline decoration-slate-600 underline-offset-4"
+                  >
+                    Ver
+                  </button>
+                  {done && (
+                    <button
+                      type="button"
+                      onClick={() => mark(item, false)}
+                      className="inline-flex min-h-10 items-center text-sm font-semibold text-slate-300 underline decoration-slate-600 underline-offset-4"
+                    >
+                      Desfazer
+                    </button>
+                  )}
+                </div>
               </div>
               {done ? (
-                <button
-                  type="button"
-                  onClick={() => mark(item, false)}
-                  aria-label="Desfazer"
-                  title="Desfazer"
-                  className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-slate-600 text-slate-300 active:bg-slate-800"
-                >
-                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M9 14L4 9l5-5" />
-                    <path d="M4 9h10a6 6 0 010 12h-3" />
-                  </svg>
-                </button>
+                <span role="img" aria-label="Concluída" className="flex size-12 shrink-0 items-center justify-center">
+                  <DoneIcon />
+                </span>
               ) : (
                 <button
                   type="button"

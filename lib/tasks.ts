@@ -27,6 +27,8 @@ export type DayItem = {
   name: string;
   description: string;
   status: CheckStatus;
+  /** Hora em que foi concluída ("14:32"); só existe quando a tarefa está feita. */
+  doneTime?: string;
 };
 
 /** Feitas sobre o total do dia. Dia sem tarefa nunca é "concluído". */

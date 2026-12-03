@@ -44,6 +44,14 @@ describe("tarefas do dia", () => {
     const checks: ProgressCheck[] = [{ taskId: "a", date: TODAY, status: "done" }];
     expect(itemsForDate(TODAY, [task({ id: "a" })], checks)).toEqual([{ taskId: "a", name: "a", status: "done" }]);
   });
+  it("mostra a hora de conclusão em São Paulo, só em tarefa feita", () => {
+    const doneAt = new Date("2026-03-05T17:32:00Z"); // 14:32 em São Paulo
+    const [done] = itemsForDate("2026-03-05", [task({ id: "a" })], [{ taskId: "a", date: "2026-03-05", status: "done", doneAt }]);
+    expect(done.doneTime).toBe("14:32");
+    const [pending] = itemsForDate("2026-03-05", [task({ id: "a" })], [{ taskId: "a", date: "2026-03-05", status: "pending", doneAt }]);
+    expect(pending.doneTime).toBeUndefined();
+  });
+
   it("dia sem marcação conta como não feita se a tarefa já existia e roda naquele dia", () => {
     expect(itemsForDate("2026-03-05", [task({ id: "a" })], [])).toEqual([{ taskId: "a", name: "a", status: "pending" }]);
   });

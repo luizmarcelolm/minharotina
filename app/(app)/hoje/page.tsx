@@ -1,3 +1,4 @@
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { ChildChooser } from "@/components/ChildChooser";
 import { DayList } from "@/components/DayList";
 import { PeriodTabs } from "@/components/PeriodTabs";
@@ -24,6 +25,7 @@ export default async function HojePage({
     const items = await getDay(user.id, dateInSaoPaulo(new Date()));
     return (
       <>
+        <AutoRefresh />
         <h1 className="text-3xl font-bold">Hoje</h1>
         <DayList items={items} />
       </>
@@ -47,6 +49,7 @@ export default async function HojePage({
 
   return (
     <>
+      <AutoRefresh />
       <h1 className="text-3xl font-bold">Hoje</h1>
       <ChildChooser options={children} selectedId={child.id} basePath="/hoje" keep={{ periodo: period }} />
       <p className="text-slate-400">Rotina de {child.name}</p>

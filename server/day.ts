@@ -1,5 +1,6 @@
 import { and, asc, count, eq } from "drizzle-orm";
 import { type CheckStatus, type DayItem } from "../lib/tasks";
+import { formatTime } from "../lib/format";
 import { tasksForDate } from "../lib/week";
 import { db, schema } from "./db";
 
@@ -14,12 +15,17 @@ async function selectDay(userId: string, date: string): Promise<DayItem[]> {
       name: task.name,
       description: task.description,
       status: taskCheck.status,
+      doneAt: taskCheck.doneAt,
     })
     .from(taskCheck)
     .innerJoin(task, eq(task.id, taskCheck.taskId))
     .where(and(eq(taskCheck.userId, userId), eq(taskCheck.date, date)))
     .orderBy(asc(task.position), asc(task.createdAt));
-  return rows.map((row) => ({ ...row, status: row.status as CheckStatus }));
+  return rows.map(({ doneAt, ...row }) => ({
+    ...row,
+    status: row.status as CheckStatus,
+    ...(row.status === "done" && doneAt ? { doneTime: formatTime(doneAt) } : {}),
+  }));
 }
 
 /**

@@ -11,3 +11,13 @@ export function formatDateTime(date: Date | null | undefined): string {
     minute: "2-digit",
   }).format(date);
 }
+
+/** Hora do dia em São Paulo, como "14:32". */
+export function formatTime(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}

@@ -1,3 +1,4 @@
+import { formatTime } from "./format";
 import type { CheckStatus } from "./tasks";
 import { addDays, datesBetween, monthEnd, monthStart, runsOn, weekStart } from "./week";
 
@@ -13,9 +14,9 @@ export type ProgressTask = {
   createdDate: string;
 };
 
-export type ProgressCheck = { taskId: string; date: string; status: CheckStatus };
+export type ProgressCheck = { taskId: string; date: string; status: CheckStatus; doneAt?: Date | null };
 
-export type DayItem = { taskId: string; name: string; status: CheckStatus };
+export type DayItem = { taskId: string; name: string; status: CheckStatus; doneTime?: string };
 
 export type DayProgress = { date: string; done: number; total: number; future: boolean };
 
@@ -40,12 +41,25 @@ export function itemsForDate(
   checks: ProgressCheck[],
 ): DayItem[] {
   const statusByTask = new Map<string, CheckStatus>();
-  for (const check of checks) if (check.date === date) statusByTask.set(check.taskId, check.status);
+  const doneAtByTask = new Map<string, Date>();
+  for (const check of checks) {
+    if (check.date !== date) continue;
+    statusByTask.set(check.taskId, check.status);
+    if (check.status === "done" && check.doneAt) doneAtByTask.set(check.taskId, check.doneAt);
+  }
 
   return tasks
     .filter((task) => statusByTask.has(task.id) || (task.active && task.createdDate <= date && runsOn(task.days, date)))
     .sort((a, b) => a.position - b.position)
-    .map((task) => ({ taskId: task.id, name: task.name, status: statusByTask.get(task.id) ?? "pending" }));
+    .map((task) => {
+      const doneAt = doneAtByTask.get(task.id);
+      return {
+        taskId: task.id,
+        name: task.name,
+        status: statusByTask.get(task.id) ?? "pending",
+        ...(doneAt ? { doneTime: formatTime(doneAt) } : {}),
+      };
+    });
 }
 
 /** Feitas sobre o total em cada dia do intervalo. Dias depois de hoje não entram na conta. */

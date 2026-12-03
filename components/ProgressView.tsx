@@ -90,7 +90,7 @@ export function ProgressView({ view }: { view: View }) {
                     {item.name}
                   </span>
                   <span className={`shrink-0 text-sm font-semibold ${done ? "text-green-400" : "text-amber-400"}`}>
-                    {done ? "Feito" : "Pendente"}
+                    {done ? (item.doneTime ? `Feito às ${item.doneTime}` : "Feito") : "Pendente"}
                   </span>
                 </li>
               );

@@ -27,7 +27,7 @@ export async function loadProgress(childId: string, period: Period, now = new Da
   const [taskRows, checkRows] = await Promise.all([
     listTasks(childId),
     db
-      .select({ taskId: taskCheck.taskId, date: taskCheck.date, status: taskCheck.status })
+      .select({ taskId: taskCheck.taskId, date: taskCheck.date, status: taskCheck.status, doneAt: taskCheck.doneAt })
       .from(taskCheck)
       .where(and(eq(taskCheck.userId, childId), between(taskCheck.date, from, to))),
   ]);
