@@ -81,6 +81,7 @@ for (const person of Object.values(people)) {
     expect((await readOwnPhoto(page)).status).toBe(404);
 
     await page.goto("/perfil");
+    await page.getByRole("button", { name: "Editar perfil" }).click();
     await page.getByLabel("Escolher foto").setInputFiles({
       name: "grande.png",
       mimeType: "image/png",
@@ -128,6 +129,7 @@ test("um usuário não lê a foto do outro", async ({ browser, request }) => {
 test("trocar nome e sair", async ({ browser }) => {
   const { context, page } = await openAs(browser, people.filho);
   await page.goto("/perfil");
+  await page.getByRole("button", { name: "Editar perfil" }).click();
   await page.getByLabel("Trocar nome").fill("Carla Nova");
   await page.getByRole("button", { name: "Salvar nome" }).click();
   await expect(page.getByText("Nome atualizado.")).toBeVisible();
@@ -143,6 +145,7 @@ test("trocar nome e sair", async ({ browser }) => {
 test("recusa arquivo que não é imagem", async ({ browser }) => {
   const { context, page } = await openAs(browser, people.admin);
   await page.goto("/perfil");
+  await page.getByRole("button", { name: "Editar perfil" }).click();
   await page.getByLabel("Escolher foto").setInputFiles({
     name: "texto.txt",
     mimeType: "text/plain",

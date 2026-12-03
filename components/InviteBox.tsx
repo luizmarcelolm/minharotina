@@ -80,7 +80,7 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
 
       {needsChild &&
         (pendingChildren.length === 0 ? (
-          <p className="card">
+          <p className="rounded-xl bg-slate-800 p-3">
             Todos os seus filhos já têm conta (ou você ainda não criou nenhum).{" "}
             <Link href="/tarefas" className="font-semibold text-amber-400 underline">
               Crie o filho e as tarefas primeiro
@@ -116,7 +116,7 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
         </p>
       )}
       {state.link && (
-        <div className="card space-y-3">
+        <div className="space-y-3 rounded-xl bg-slate-800 p-3">
           <p className="text-sm text-slate-400">
             {needsChild ? `Link do cadastro de ${childName ?? "filho"}.` : "Convite de admin."} Uso único, vale por 24 horas.
             Ele só aparece agora.

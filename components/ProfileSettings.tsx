@@ -3,10 +3,11 @@
 import { useActionState, useState, useTransition } from "react";
 import { updateNameAction, uploadPhotoAction, type ProfileFormState } from "@/server/actions/profile";
 import { resizeToJpeg } from "./resize-image";
-import { SignOutButton } from "./SignOutButton";
+import { Avatar } from "./ProfileBar";
 
-/** Trocar nome, trocar foto e sair. Fica na tela Perfil de todo mundo. */
-export function ProfileSettings({ name }: { name: string }) {
+/** Card do perfil: mostra foto e nome; "Editar perfil" abre trocar nome e foto. */
+export function ProfileSettings({ name, photoVersion }: { name: string; photoVersion: number | null }) {
+  const [editing, setEditing] = useState(false);
   const [photoMessage, setPhotoMessage] = useState("");
   const [uploading, startUpload] = useTransition();
   const [nameState, nameAction, namePending] = useActionState<ProfileFormState, FormData>(
@@ -33,38 +34,53 @@ export function ProfileSettings({ name }: { name: string }) {
 
   return (
     <section className="card space-y-4">
-      <form action={nameAction} className="space-y-2">
-        <label className="block space-y-1">
-          <span>Trocar nome</span>
-          <input name="name" defaultValue={name} required maxLength={80} className="field" />
-        </label>
-        {nameState.error && (
-          <p role="alert" className="text-red-300">
-            {nameState.error}
-          </p>
-        )}
-        {nameState.saved && <p className="text-green-300">Nome atualizado.</p>}
-        <button type="submit" disabled={namePending} className="btn btn-secondary">
-          Salvar nome
+      <div className="flex items-center gap-3">
+        <Avatar name={name} photoVersion={photoVersion} />
+        <p className="flex-1 text-lg font-semibold break-words">{name}</p>
+        <button
+          type="button"
+          onClick={() => setEditing((value) => !value)}
+          aria-expanded={editing}
+          className="btn btn-secondary !w-auto"
+        >
+          {editing ? "Fechar" : "Editar perfil"}
         </button>
-      </form>
-
-      <div className="space-y-2">
-        <label className="btn btn-secondary">
-          {uploading ? "Enviando…" : "Trocar foto"}
-          <input
-            type="file"
-            accept="image/*"
-            onChange={onPhotoChosen}
-            disabled={uploading}
-            aria-label="Escolher foto"
-            className="sr-only"
-          />
-        </label>
-        {photoMessage && <p role="status">{photoMessage}</p>}
       </div>
 
-      <SignOutButton />
+      {editing && (
+        <>
+          <form action={nameAction} className="space-y-2">
+            <label className="block space-y-1">
+              <span>Trocar nome</span>
+              <input name="name" defaultValue={name} required maxLength={80} className="field" />
+            </label>
+            {nameState.error && (
+              <p role="alert" className="text-red-300">
+                {nameState.error}
+              </p>
+            )}
+            {nameState.saved && <p className="text-green-300">Nome atualizado.</p>}
+            <button type="submit" disabled={namePending} className="btn btn-secondary">
+              Salvar nome
+            </button>
+          </form>
+
+          <div className="space-y-2">
+            <label className="btn btn-secondary">
+              {uploading ? "Enviando…" : "Trocar foto"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={onPhotoChosen}
+                disabled={uploading}
+                aria-label="Escolher foto"
+                className="sr-only"
+              />
+            </label>
+            {photoMessage && <p role="status">{photoMessage}</p>}
+          </div>
+        </>
+      )}
     </section>
   );
 }
