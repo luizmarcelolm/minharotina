@@ -3,10 +3,9 @@
 import { useActionState, useState, useTransition } from "react";
 import { updateNameAction, uploadPhotoAction, type ProfileFormState } from "@/server/actions/profile";
 import { resizeToJpeg } from "./resize-image";
-import { Avatar } from "./ProfileBar";
 
-/** Card do perfil: mostra foto e nome; "Editar perfil" abre trocar nome e foto. */
-export function ProfileSettings({ name, photoVersion }: { name: string; photoVersion: number | null }) {
+/** Card do perfil: o botão "Editar perfil" abre trocar nome e foto. */
+export function ProfileSettings({ name }: { name: string }) {
   const [editing, setEditing] = useState(false);
   const [photoMessage, setPhotoMessage] = useState("");
   const [uploading, startUpload] = useTransition();
@@ -34,18 +33,14 @@ export function ProfileSettings({ name, photoVersion }: { name: string; photoVer
 
   return (
     <section className="card space-y-4">
-      <div className="flex items-center gap-3">
-        <Avatar name={name} photoVersion={photoVersion} />
-        <p className="flex-1 text-lg font-semibold break-words">{name}</p>
-        <button
-          type="button"
-          onClick={() => setEditing((value) => !value)}
-          aria-expanded={editing}
-          className="btn btn-secondary !w-auto"
-        >
-          {editing ? "Fechar" : "Editar perfil"}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => setEditing((value) => !value)}
+        aria-expanded={editing}
+        className="btn btn-secondary"
+      >
+        {editing ? "Fechar" : "Editar perfil"}
+      </button>
 
       {editing && (
         <>

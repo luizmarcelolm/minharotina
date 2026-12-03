@@ -3,19 +3,17 @@ import { InviteBox } from "@/components/InviteBox";
 import { ProfileSettings } from "@/components/ProfileSettings";
 import { OpenInvites } from "@/components/OpenInvites";
 import { SignOutButton } from "@/components/SignOutButton";
-import { getPhotoVersion } from "@/server/photo";
 import { requirePageUser } from "@/server/session";
 import { listChildren } from "@/server/tasks";
 import { listDeletableUsers } from "@/server/users";
 
 export default async function PerfilPage({ searchParams }: { searchParams: Promise<{ filho?: string }> }) {
   const user = await requirePageUser();
-  const photoVersion = await getPhotoVersion(user.id);
   if (user.role === "user") {
     return (
       <>
         <h1 className="text-3xl font-bold">Perfil</h1>
-        <ProfileSettings name={user.name} photoVersion={photoVersion} />
+        <ProfileSettings name={user.name} />
         <SignOutButton />
       </>
     );
@@ -28,7 +26,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
-      <ProfileSettings name={user.name} photoVersion={photoVersion} />
+      <ProfileSettings name={user.name} />
       <section className="card">
         <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
       </section>
