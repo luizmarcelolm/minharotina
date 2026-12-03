@@ -6,6 +6,7 @@ import { ProgressView } from "@/components/ProgressView";
 import type { Period } from "@/lib/progress";
 import { pickChild } from "@/lib/tasks";
 import { dateInSaoPaulo } from "@/lib/week";
+import { getExcuse } from "@/server/achievements";
 import { getDay } from "@/server/day";
 import { loadProgress } from "@/server/progress";
 import { requirePageUser } from "@/server/session";
@@ -22,11 +23,17 @@ export default async function HojePage({
 
   // O filho vê o próprio dia.
   if (user.role === "user") {
-    const items = await getDay(user.id, dateInSaoPaulo(new Date()));
+    const today = dateInSaoPaulo(new Date());
+    const [items, excuse] = await Promise.all([getDay(user.id, today), getExcuse(user.id, today)]);
     return (
       <>
         <AutoRefresh />
         <h1 className="text-3xl font-bold">Hoje</h1>
+        {excuse && (
+          <p className="rounded-2xl bg-sky-950 p-3 text-sky-200">
+            Hoje foi abonado{excuse.reason ? `: ${excuse.reason}` : ""}. Se não der para fazer, tudo bem.
+          </p>
+        )}
         <DayList items={items} />
       </>
     );

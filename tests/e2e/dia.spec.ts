@@ -72,7 +72,7 @@ test("a lista é a do dia, na ordem, tudo pendente", async ({ browser }) => {
   // Botões grandes: no mínimo 48 px.
   const box = await cards.nth(0).getByRole("button", { name: "Feito" }).boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(48);
-  await expect(page.locator("nav a")).toHaveText(["Tarefas", "Perfil"]);
+  await expect(page.locator("nav a")).toHaveText(["Tarefas", "Conquistas", "Perfil"]);
   await context.close();
 });
 

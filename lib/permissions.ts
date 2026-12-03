@@ -65,25 +65,19 @@ export function canDeleteUser(actor: Actor, target: Target): boolean {
 
 export type NavItem = { href: string; label: string };
 
-/** Barra de baixo. O filho tem duas abas: Tarefas e Perfil. */
+/** Barra de baixo. O Sistema do superadmin fica dentro do Perfil, para a barra caber no celular. */
 export function navFor(role: Role): NavItem[] {
-  if (role === "admin") {
+  if (role === "user") {
     return [
-      { href: "/hoje", label: "Hoje" },
-      { href: "/tarefas", label: "Tarefas" },
-      { href: "/perfil", label: "Perfil" },
-    ];
-  }
-  if (role === "superadmin") {
-    return [
-      { href: "/hoje", label: "Hoje" },
-      { href: "/tarefas", label: "Tarefas" },
-      { href: "/sistema", label: "Sistema" },
+      { href: "/hoje", label: "Tarefas" },
+      { href: "/conquistas", label: "Conquistas" },
       { href: "/perfil", label: "Perfil" },
     ];
   }
   return [
-    { href: "/hoje", label: "Tarefas" },
+    { href: "/hoje", label: "Hoje" },
+    { href: "/tarefas", label: "Tarefas" },
+    { href: "/conquistas", label: "Conquistas" },
     { href: "/perfil", label: "Perfil" },
   ];
 }

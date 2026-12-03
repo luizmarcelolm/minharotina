@@ -1,7 +1,8 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { type CheckStatus, type DayItem } from "../lib/tasks";
 import { formatTime } from "../lib/format";
 import { tasksForDate } from "../lib/week";
+import { reconcile, type Awards } from "./achievements";
 import { db, schema } from "./db";
 
 const { task, taskCheck } = schema;
@@ -48,11 +49,12 @@ export async function getDay(userId: string, date: string): Promise<DayItem[]> {
   return selectDay(userId, date);
 }
 
-export type SetCheckResult = { ok: false } | { ok: true; allDone: boolean };
+export type SetCheckResult = { ok: false } | { ok: true; allDone: boolean; awards: Awards };
 
 /**
  * Marca ou desfaz uma tarefa. Só vale para a marcação do próprio filho e da data
  * de hoje: o filtro está no UPDATE, então ontem e a tarefa de outro não mudam.
+ * Depois põe as conquistas em dia (estrela do dia, medalha da semana, taça do mês).
  */
 export async function setCheck(
   userId: string,
@@ -66,10 +68,6 @@ export async function setCheck(
     .where(and(eq(taskCheck.id, checkId), eq(taskCheck.userId, userId), eq(taskCheck.date, today)))
     .returning({ id: taskCheck.id });
   if (!row) return { ok: false };
-  // Só precisa saber se sobrou algo pendente: uma contagem, sem reabrir o dia inteiro.
-  const [{ pending }] = await db
-    .select({ pending: count() })
-    .from(taskCheck)
-    .where(and(eq(taskCheck.userId, userId), eq(taskCheck.date, today), eq(taskCheck.status, "pending")));
-  return { ok: true, allDone: pending === 0 };
+  const { complete, awards } = await reconcile(userId, today);
+  return { ok: true, allDone: complete, awards };
 }

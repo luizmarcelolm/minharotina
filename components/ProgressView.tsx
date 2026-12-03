@@ -29,7 +29,13 @@ export function ProgressView({ view }: { view: View }) {
           <TaskStatusList items={items} />
         )
       ) : (
-        <PeriodCalendar days={progress.days} itemsByDate={view.itemsByDate} today={view.today} />
+        <PeriodCalendar
+          childId={view.childId}
+          days={progress.days}
+          itemsByDate={view.itemsByDate}
+          excuses={view.excuses}
+          today={view.today}
+        />
       )}
     </section>
   );

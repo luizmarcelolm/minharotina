@@ -16,7 +16,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-14 flex-1 items-center justify-center text-base font-semibold ${
+            className={`flex min-h-14 flex-1 items-center justify-center text-sm font-semibold ${
               active ? "text-blue-400" : "text-slate-400"
             }`}
           >

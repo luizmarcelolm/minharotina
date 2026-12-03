@@ -69,9 +69,10 @@ test("login mostra o título e cadastro sem convite é recusado", async ({ page,
 });
 
 test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
-  // Superadmin entra e vê Sistema.
+  // Superadmin entra e chega ao Sistema por dentro do Perfil.
   await login(page, superEmail);
   await expect(page).toHaveURL(/\/hoje$/);
+  await page.getByRole("link", { name: "Perfil" }).click();
   await page.getByRole("link", { name: "Sistema" }).click();
   await expect(page.getByRole("heading", { name: "Sistema" })).toBeVisible();
 
@@ -109,9 +110,9 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   await expect(expiredPage.getByText(INVALID)).toBeVisible();
   await expired.close();
 
-  // Admin: barra Hoje · Tarefas · Perfil, sem Sistema, e /sistema volta para o início.
+  // Admin: barra Hoje · Tarefas · Conquistas · Perfil, sem Sistema, e /sistema volta para o início.
   const nav = admin.page.locator("nav");
-  await expect(nav.getByRole("link")).toHaveText(["Hoje", "Tarefas", "Perfil"]);
+  await expect(nav.getByRole("link")).toHaveText(["Hoje", "Tarefas", "Conquistas", "Perfil"]);
   await admin.page.goto("/sistema");
   await expect(admin.page).toHaveURL(/\/hoje$/);
 
@@ -121,9 +122,9 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   const userLink = await newInviteLink(admin.page, "user");
   const child = await signUp(browser, userLink, "Filho Teste", userEmail);
 
-  // Filho: só as abas Tarefas e Perfil; sem a tela de tarefas do admin nem Sistema.
+  // Filho: só as abas Tarefas, Conquistas e Perfil; sem a tela de tarefas do admin nem Sistema.
   await expect(child.page.getByText("Nada para hoje.")).toBeVisible();
-  await expect(child.page.locator("nav a")).toHaveText(["Tarefas", "Perfil"]);
+  await expect(child.page.locator("nav a")).toHaveText(["Tarefas", "Conquistas", "Perfil"]);
   for (const path of ["/tarefas", "/sistema"]) {
     await child.page.goto(path);
     await expect(child.page).toHaveURL(/\/hoje$/);

@@ -82,9 +82,9 @@ describe("visibilidade", () => {
 
 describe("barra de baixo", () => {
   it("cada papel tem a sua", () => {
-    expect(navFor("user").map((i) => i.label)).toEqual(["Tarefas", "Perfil"]);
-    expect(navFor("admin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Perfil"]);
-    expect(navFor("superadmin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Sistema", "Perfil"]);
+    expect(navFor("user").map((i) => i.label)).toEqual(["Tarefas", "Conquistas", "Perfil"]);
+    expect(navFor("admin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Conquistas", "Perfil"]);
+    expect(navFor("superadmin").map((i) => i.label)).toEqual(["Hoje", "Tarefas", "Conquistas", "Perfil"]);
   });
 });
 

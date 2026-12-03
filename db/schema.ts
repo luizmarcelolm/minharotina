@@ -204,3 +204,45 @@ export const taskCheck = pgTable(
     index("task_check_user_date_idx").on(t.userId, t.date),
   ],
 );
+
+/* ---------- Conquistas ---------- */
+
+/**
+ * Estrela (um dia), medalha (uma semana) e taça (um mês) ganhas por um filho.
+ * `periodKey`: o dia (AAAA-MM-DD), a segunda-feira da semana ou o mês (AAAA-MM).
+ */
+export const achievement = pgTable(
+  "achievement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["star", "medal", "trophy"] }).notNull(),
+    periodKey: text("period_key").notNull(),
+    earnedAt: timestamp("earned_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("achievement_user_kind_period_idx").on(t.userId, t.kind, t.periodKey)],
+);
+
+/** Dia abonado pelo admin (imprevisto): não conta como falha para medalha e taça. */
+export const dayExcuse = pgTable(
+  "day_excuse",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    reason: text("reason").notNull().default(""),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("day_excuse_user_date_idx").on(t.userId, t.date)],
+);
+
+/** Ajustes da família (o `groupId` do admin fundador). Hoje: ranking ligado ou desligado. */
+export const familySetting = pgTable("family_setting", {
+  groupId: text("group_id").primaryKey(),
+  rankingEnabled: boolean("ranking_enabled").notNull().default(true),
+});

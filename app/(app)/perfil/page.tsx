@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DeleteUserButton } from "@/components/DeleteUserButton";
 import { InviteBox } from "@/components/InviteBox";
 import { OpenInvites } from "@/components/OpenInvites";
@@ -22,6 +23,14 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   const roleLabel = { superadmin: "Superadmin", admin: "Admin", user: "Usuário" } as const;
   return (
     <>
+      {user.role === "superadmin" && (
+        <Link href="/sistema" className="card flex min-h-14 items-center justify-between font-semibold">
+          Sistema
+          <span aria-hidden="true" className="text-slate-500">
+            ›
+          </span>
+        </Link>
+      )}
       <section className="card">
         <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
       </section>

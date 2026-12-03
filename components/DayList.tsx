@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useCallback, useOptimistic, useRef, useState, useTransition } from "react";
 import { summarizeDay, type DayItem } from "@/lib/tasks";
 import { setCheckAction } from "@/server/actions/day";
 import { formatTime } from "@/lib/format";
+import type { Awards } from "@/server/achievements";
+import { AwardPopup } from "./AwardPopup";
 import { Confetti } from "./Confetti";
 import { DoneIcon } from "./StatusIcons";
 
@@ -21,6 +23,8 @@ export function DayList({ items }: { items: DayItem[] }) {
     ),
   );
   const [burst, setBurst] = useState(0);
+  const [popup, setPopup] = useState<Awards | null>(null);
+  const closePopup = useCallback(() => setPopup(null), []);
   const [error, setError] = useState("");
   const [viewing, setViewing] = useState<DayItem | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -37,6 +41,8 @@ export function DayList({ items }: { items: DayItem[] }) {
       }
       // Confetes só no toque que completa a última tarefa do dia.
       if (done && result.allDone) setBurst((n) => n + 1);
+      const awards = result.awards;
+      if (done && awards && (awards.star || awards.medal || awards.trophy)) setPopup(awards);
     });
   }
 
@@ -147,6 +153,7 @@ export function DayList({ items }: { items: DayItem[] }) {
         </form>
       </dialog>
 
+      {popup && <AwardPopup awards={popup} onClose={closePopup} />}
       <Confetti burst={burst} />
     </>
   );
