@@ -17,7 +17,7 @@ export async function createChildAction(_prev: ChildFormState, formData: FormDat
   let id: string | null;
   try {
     const actor = await requireActor(["admin", "superadmin"]);
-    id = await createChild(actor, name.data);
+    id = await createChild(actor, name.data, formData.get("ranking") === "on");
   } catch (error) {
     if (error instanceof ForbiddenError) return { error: DENIED };
     throw error;

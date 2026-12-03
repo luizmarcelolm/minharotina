@@ -8,7 +8,7 @@ import { db, schema } from "./db";
 const { user, task, taskCheck } = schema;
 
 export type TaskRow = typeof task.$inferSelect;
-export type Child = { id: string; name: string; pending: boolean; groupId: string | null };
+export type Child = { id: string; name: string; pending: boolean; groupId: string | null; rankingVisible: boolean };
 
 /**
  * Filhos que o ator pode ver: superadmin todos; admin os da sua família.
@@ -21,7 +21,9 @@ export async function listChildren(actor: Actor, options: { onlyWithAccount?: bo
       ? eq(user.role, "user")
       : and(eq(user.role, "user"), eq(user.groupId, actor.groupId ?? ""));
   const where = options.onlyWithAccount ? and(scope, eq(user.pending, false)) : scope;
-  return db.select({ id: user.id, name: user.name, pending: user.pending, groupId: user.groupId }).from(user).where(where).orderBy(asc(user.name));
+  return db
+    .select({ id: user.id, name: user.name, pending: user.pending, groupId: user.groupId, rankingVisible: user.rankingVisible })
+    .from(user).where(where).orderBy(asc(user.name));
 }
 
 export async function listTasks(childId: string): Promise<TaskRow[]> {
@@ -48,7 +50,7 @@ export async function pendingChildFor(actor: Actor, childId: string): Promise<Ch
   const target = await targetOf(childId);
   if (!target || !target.pending || !canManageTasks(actor, target)) return null;
   const [row] = await db
-    .select({ id: user.id, name: user.name, groupId: user.groupId })
+    .select({ id: user.id, name: user.name, groupId: user.groupId, rankingVisible: user.rankingVisible })
     .from(user)
     .where(eq(user.id, childId))
     .limit(1);

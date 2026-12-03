@@ -77,6 +77,7 @@ test("primeiro o filho e as tarefas; depois o link, escolhendo o filho", async (
   expect(child.pending).toBe(true);
   expect(isPlaceholderEmail(child.email)).toBe(true);
   expect(child.groupId).toBe(ids.adminA);
+  expect(child.rankingVisible).toBe(true); // a pergunta de criar o filho vem marcada
   expect(await hasCredential(ids.davi)).toBe(false);
   expect(await tasksOf(ids.davi)).toHaveLength(1);
 
@@ -93,9 +94,13 @@ test("primeiro o filho e as tarefas; depois o link, escolhendo o filho", async (
   await a.page.getByRole("link", { name: "Gerar o link de cadastro" }).click();
   await expect(a.page).toHaveURL(/\/perfil\?filho=/);
   await expect(a.page.getByLabel("Para qual filho é este link?")).toContainText("Davi");
+  // Ao gerar o link o admin escolhe se o filho aparece na lista de conquistas.
+  await expect(a.page.getByLabel(/Aparecer na lista de conquistas/)).toBeChecked();
+  await a.page.getByLabel(/Aparecer na lista de conquistas/).uncheck();
   await a.page.getByRole("button", { name: "Gerar link para Davi" }).click();
   const link = await a.page.getByLabel("Link do convite").inputValue();
   expect((await inviteOf(ids.davi))?.role).toBe("user");
+  expect((await userRow(ids.davi))?.rankingVisible).toBe(false);
 
   // Quem abre o link assume o Davi, com as tarefas que já estavam prontas.
   const kidContext = await browser.newContext({ ...test.info().project.use });
@@ -179,6 +184,15 @@ test("o link só pode ser de um filho sem conta da própria família", async ({ 
   const select = a.page.getByLabel("Para qual filho é este link?");
   // Só a Eva (sem conta). O Davi já tem conta e o Zeca é de outra família.
   await expect(select.locator("option")).toHaveText(["Eva"]);
+  // Espera o React assumir a tela: mexer no select antes disso faz a hidratação apagar a opção forjada.
+  await select.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        const ready = () => Object.keys(el).some((key) => key.startsWith("__reactProps"));
+        if (ready()) return resolve();
+        const timer = setInterval(() => ready() && (clearInterval(timer), resolve()), 50);
+      }),
+  );
 
   // Forçar o filho de outra família é recusado pelo servidor.
   await select.evaluate((el, value) => {

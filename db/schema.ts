@@ -45,6 +45,8 @@ export const user = pgTable(
     groupId: text("group_id"),
     /** Filho criado pelo admin que ainda não tem conta: existe para receber tarefas até o link ser usado. */
     pending: boolean("pending").notNull().default(false),
+    /** Filho aparece (e vê) a lista de conquistas dos participantes. O admin escolhe e pode mudar. */
+    rankingVisible: boolean("ranking_visible").notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -241,7 +243,7 @@ export const dayExcuse = pgTable(
   (t) => [uniqueIndex("day_excuse_user_date_idx").on(t.userId, t.date)],
 );
 
-/** Ajustes da família (o `groupId` do admin fundador). Hoje: ranking ligado ou desligado. */
+/** Sem uso: a escolha agora é por filho (`user.ranking_visible`). Sai numa limpeza futura, depois do deploy. */
 export const familySetting = pgTable("family_setting", {
   groupId: text("group_id").primaryKey(),
   rankingEnabled: boolean("ranking_enabled").notNull().default(true),

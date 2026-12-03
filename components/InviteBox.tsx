@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { InviteRole } from "@/lib/permissions";
 import { createInviteAction, type InviteFormState } from "@/server/actions/invites";
 
-type PendingChild = { id: string; name: string };
+type PendingChild = { id: string; name: string; rankingVisible: boolean };
 
 type Props = {
   viewer: "superadmin" | "admin";
@@ -29,6 +29,9 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
   const [role, setRole] = useState<InviteRole>("user");
   const firstChild = pendingChildren.find((c) => c.id === defaultChildId)?.id ?? pendingChildren[0]?.id ?? "";
   const [childId, setChildId] = useState(firstChild);
+  // Aparecer na lista de conquistas: começa como o filho já está e vale ao gerar o link.
+  const [ranking, setRanking] = useState<Record<string, boolean>>({});
+  const showInRanking = ranking[childId] ?? pendingChildren.find((c) => c.id === childId)?.rankingVisible ?? true;
   const [state, setState] = useState<InviteFormState>({});
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
@@ -41,7 +44,7 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
   function create() {
     setCopied(false);
     setState({});
-    start(async () => setState(await createInviteAction(role, needsChild ? childId : undefined)));
+    start(async () => setState(await createInviteAction(role, needsChild ? childId : undefined, needsChild ? showInRanking : undefined)));
   }
 
   async function copy() {
@@ -106,6 +109,21 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
             </select>
           </label>
         ))}
+
+      {needsChild && childId && (
+        <label className="flex min-h-12 items-center gap-3 rounded-xl bg-slate-800 px-4">
+          <input
+            type="checkbox"
+            checked={showInRanking}
+            onChange={(event) => setRanking((current) => ({ ...current, [childId]: event.target.checked }))}
+            className="size-5 accent-blue-600"
+          />
+          <span>
+            Aparecer na lista de conquistas
+            <span className="block text-sm text-slate-400">Dá para mudar depois, em Conquistas.</span>
+          </span>
+        </label>
+      )}
 
       <button type="button" onClick={create} disabled={pending || blocked} className="btn btn-primary">
         {pending ? "Gerando…" : needsChild ? `Gerar link para ${childName ?? "o filho"}` : "Gerar convite de admin"}

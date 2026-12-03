@@ -20,12 +20,13 @@ export type InviteRow = typeof invite.$inferSelect;
  * Convite de filho precisa apontar para um filho sem conta que o ator pode gerir:
  * quem abrir o link assume aquele filho, com as tarefas que ele já tem.
  */
-export async function createInvite(actor: Actor, role: InviteRole, childId?: string) {
+export async function createInvite(actor: Actor, role: InviteRole, childId?: string, rankingVisible?: boolean) {
   if (!canInviteRole(actor.role, role)) return null;
   let targetChild: string | null = null;
   if (role === "user") {
     if (!childId || !(await pendingChildFor(actor, childId))) return null;
     targetChild = childId;
+    if (rankingVisible !== undefined) await db.update(user).set({ rankingVisible }).where(eq(user.id, childId));
   }
   const token = newToken();
   await db.insert(invite).values({

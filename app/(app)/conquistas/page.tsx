@@ -11,12 +11,12 @@ export default async function ConquistasPage({ searchParams }: { searchParams: P
 
   // O filho vê as próprias conquistas e o ranking da família.
   if (user.role === "user") {
-    const [view, ranking] = await Promise.all([loadAchievements(user.id), loadRanking(user.groupId)]);
+    const [view, ranking] = await Promise.all([loadAchievements(user.id), loadRanking(user.id)]);
     return (
       <>
         <AutoRefresh seconds={20} />
         <h1 className="text-3xl font-bold">Conquistas</h1>
-        <AchievementsView view={view} ranking={ranking} childId={user.id} isAdmin={false} />
+        <AchievementsView view={view} ranking={ranking} childId={user.id} childName={user.name} isAdmin={false} />
       </>
     );
   }
@@ -33,14 +33,14 @@ export default async function ConquistasPage({ searchParams }: { searchParams: P
       </>
     );
   }
-  const [view, ranking] = await Promise.all([loadAchievements(child.id), loadRanking(child.groupId)]);
+  const [view, ranking] = await Promise.all([loadAchievements(child.id), loadRanking(child.id)]);
   return (
     <>
       <AutoRefresh seconds={20} />
       <h1 className="text-3xl font-bold">Conquistas</h1>
       <ChildChooser options={children} selectedId={child.id} basePath="/conquistas" />
       <p className="text-slate-400">Conquistas de {child.name}</p>
-      <AchievementsView view={view} ranking={ranking} childId={child.id} isAdmin />
+      <AchievementsView view={view} ranking={ranking} childId={child.id} childName={child.name} isAdmin />
     </>
   );
 }

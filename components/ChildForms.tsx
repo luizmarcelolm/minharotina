@@ -16,6 +16,13 @@ export function NewChildForm() {
         <span>Nome do filho</span>
         <input name="name" required maxLength={80} defaultValue="" className="field" />
       </label>
+      <label className="flex min-h-12 items-center gap-3 rounded-xl bg-slate-800 px-4">
+        <input type="checkbox" name="ranking" defaultChecked className="size-5 accent-blue-600" />
+        <span>
+          Aparecer na lista de conquistas
+          <span className="block text-sm text-slate-400">Os filhos veem estrelas, medalhas e taças uns dos outros. Dá para mudar depois.</span>
+        </span>
+      </label>
       {state.error && (
         <p role="alert" className="text-red-300">
           {state.error}

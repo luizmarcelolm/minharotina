@@ -160,7 +160,10 @@ export async function cleanup() {
 export async function createChildViaUi(page: Page, name: string): Promise<string> {
   await page.goto("/tarefas");
   const field = page.getByLabel("Nome do filho");
-  if (!(await field.isVisible())) await page.getByText("Adicionar outro filho").click();
+  const more = page.getByText("Adicionar outro filho");
+  // Espera a tela de verdade (e não o esqueleto de carregamento) antes de decidir se abre o "Adicionar outro filho".
+  await expect(field.or(more).first()).toBeVisible();
+  if (!(await field.isVisible())) await more.click();
   await field.fill(name);
   await page.getByRole("button", { name: "Adicionar filho" }).click();
   await expect(page).toHaveURL(/\/tarefas\?filho=/);

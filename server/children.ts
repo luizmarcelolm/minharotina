@@ -10,7 +10,7 @@ const { user, task } = schema;
  * Cria o filho (só o nome) para receber tarefas antes de ele ter conta.
  * Admin: o filho entra na família do admin. Superadmin: fica sem família (só ele vê).
  */
-export async function createChild(actor: Actor, name: string): Promise<string | null> {
+export async function createChild(actor: Actor, name: string, rankingVisible = true): Promise<string | null> {
   if (actor.role === "admin" && !actor.groupId) return null;
   if (actor.role !== "admin" && actor.role !== "superadmin") return null;
   const id = crypto.randomUUID();
@@ -23,6 +23,7 @@ export async function createChild(actor: Actor, name: string): Promise<string | 
     createdBy: actor.id,
     groupId: actor.role === "admin" ? actor.groupId : null,
     pending: true,
+    rankingVisible,
   });
   return id;
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "ranking_visible" boolean DEFAULT true NOT NULL;

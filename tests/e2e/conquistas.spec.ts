@@ -8,8 +8,8 @@ const emails = { admin: testEmail("c-admin"), ana: testEmail("c-ana"), beto: tes
 
 test.beforeAll(async () => {
   const adminId = await createAccount({ email: emails.admin, name: "Admin C", role: "admin", createdBy: null });
-  const ana = await createAccount({ email: emails.ana, name: "Ana C", role: "user", createdBy: adminId });
-  await createAccount({ email: emails.beto, name: "Beto C", role: "user", createdBy: adminId });
+  const ana = await createAccount({ email: emails.ana, name: "Aurelia C", role: "user", createdBy: adminId });
+  await createAccount({ email: emails.beto, name: "Benicio C", role: "user", createdBy: adminId });
   await createTaskRow({ userId: ana, name: "Guardar os brinquedos", days: ALL_DAYS, position: 1 });
   await createTaskRow({ userId: ana, name: "Ler um livro", days: ALL_DAYS, position: 2 });
 });
@@ -51,42 +51,57 @@ test("a estrela só vem com todas as tarefas, aparece o popup e some se desfizer
   await context.close();
 });
 
-test("ranking da família: o filho vê os irmãos e o admin liga e desliga", async ({ browser }) => {
-  const ana = await openAs(browser, emails.ana);
-  // Volta a ganhar a estrela para ter o que ranquear.
+test("lista de participantes: foto, nome e totais, sem posição; o admin tira e põe o filho", async ({ browser }) => {
+  const aurelia = await openAs(browser, emails.ana);
+  // Volta a ganhar a estrela para ter o que mostrar.
   for (const name of ["Guardar os brinquedos", "Ler um livro"]) {
-    const row = ana.page.locator("li[data-status]", { hasText: name });
+    const row = aurelia.page.locator("li[data-status]", { hasText: name });
     if (await row.getByRole("button", { name: "Feito" }).count()) await row.getByRole("button", { name: "Feito" }).click();
   }
-  await expect(ana.page.getByTestId("award-popup")).toBeVisible(); // a estrela já está gravada
-  await ana.page.getByRole("link", { name: "Conquistas" }).click();
-  const rows = ana.page.locator("[data-ranking-row]");
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toContainText("Ana C");
-  await expect(rows.nth(1)).toContainText("Beto C");
+  await expect(aurelia.page.getByTestId("award-popup")).toBeVisible(); // a estrela já está gravada
+  await aurelia.page.getByRole("link", { name: "Conquistas" }).click();
+  const mine = aurelia.page.locator("[data-ranking-row]", { hasText: "Aurelia" });
+  await expect(mine).toHaveCount(1);
+  await expect(mine.getByLabel("1 estrelas")).toBeVisible();
+  await expect(aurelia.page.locator("[data-ranking-row]", { hasText: "Benicio" })).toHaveCount(1);
+  await expect(aurelia.page.getByText(/\dº/)).toHaveCount(0); // ordena, mas não classifica
+
+  // Só o primeiro nome aparece.
+  await expect(mine).not.toContainText("Aurelia C");
 
   const admin = await openAs(browser, emails.admin);
   await admin.page.getByRole("link", { name: "Conquistas" }).click();
   await expect(admin.page).toHaveURL(/\/conquistas$/);
-  await admin.page.getByRole("link", { name: "Ana C" }).click();
+  await admin.page.getByRole("link", { name: "Aurelia C" }).click();
   await expect(admin.page).toHaveURL(/conquistas\?filho=/);
   await expect(admin.page.getByTestId("count-star")).toHaveText("1");
-  await admin.page.getByRole("switch", { name: /ranking/i }).click();
-  await expect(admin.page.getByText("O ranking está desligado")).toBeVisible();
+  await admin.page.getByRole("switch", { name: /aparece na lista/i }).click();
+  await expect(admin.page.getByText("Este filho não aparece na lista")).toBeVisible();
 
-  await ana.page.reload();
-  await expect(ana.page.locator("[data-ranking-row]")).toHaveCount(0);
-  await expect(ana.page.getByText("Ranking do mês")).toHaveCount(0);
+  // Tirada da lista, ela não vê os outros e os outros não a veem.
+  await aurelia.page.reload();
+  await expect(aurelia.page.locator("[data-ranking-row]")).toHaveCount(0);
+  const benicio = await openAs(browser, emails.beto);
+  await benicio.page.getByRole("link", { name: "Conquistas" }).click();
+  await expect(benicio.page.locator("[data-ranking-row]", { hasText: "Benicio" })).toHaveCount(1);
+  await expect(benicio.page.locator("[data-ranking-row]", { hasText: "Aurelia" })).toHaveCount(0);
 
-  await admin.page.getByRole("switch", { name: /ranking/i }).click(); // volta a ligar
-  await expect(admin.page.locator("[data-ranking-row]")).toHaveCount(2);
-  await ana.context.close();
+  // A foto de quem saiu da lista não é servida; a de quem está nela, só com login.
+  const outsider = await browser.newContext({ ...test.info().project.use });
+  expect((await outsider.request.get("/api/foto/participante/qualquer-id")).status()).toBe(401);
+  expect((await benicio.page.request.get("/api/foto/participante/id-que-nao-existe")).status()).toBe(404);
+  await outsider.close();
+
+  await admin.page.getByRole("switch", { name: /aparece na lista/i }).click(); // volta a pôr
+  await expect(admin.page.locator("[data-ranking-row]", { hasText: "Aurelia" })).toHaveCount(1);
+  await aurelia.context.close();
+  await benicio.context.close();
   await admin.context.close();
 });
 
 test("admin abona o dia e o filho vê o aviso", async ({ browser }) => {
   const admin = await openAs(browser, emails.admin);
-  await admin.page.getByRole("link", { name: "Ana C" }).click();
+  await admin.page.getByRole("link", { name: "Aurelia C" }).click();
   await expect(admin.page).toHaveURL(/filho=/);
   await admin.page.getByRole("link", { name: "Semana" }).click();
   await expect(admin.page).toHaveURL(/periodo=semana/);

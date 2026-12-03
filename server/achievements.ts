@@ -1,4 +1,4 @@
-import { and, asc, between, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, between, count, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   evaluateMonth,
   evaluateWeek,
@@ -17,7 +17,7 @@ import { db, schema } from "./db";
 import { toProgressTask } from "./progress";
 import { canManageChild, listTasks } from "./tasks";
 
-const { achievement, dayExcuse, familySetting, taskCheck, user } = schema;
+const { achievement, dayExcuse, profilePhoto, taskCheck, user } = schema;
 
 export type Awards = Record<AwardKind, boolean>;
 const NONE: Awards = { star: false, medal: false, trophy: false };
@@ -164,49 +164,56 @@ export async function loadAchievements(childId: string, today = dateInSaoPaulo(n
   };
 }
 
-/* ---------- Ranking ---------- */
+/* ---------- Lista de conquistas da plataforma ---------- */
 
-export type RankingRow = { id: string; name: string; stars: number };
+export type RankingRow = {
+  id: string;
+  /** Só o primeiro nome. */
+  name: string;
+  /** Versão da foto (para o navegador recarregar ao trocar); null se não tem foto. */
+  photoVersion: number | null;
+  stars: number;
+  medals: number;
+  trophies: number;
+};
+/** `enabled`: este filho aparece (e vê) a lista. Desligado, a lista fica vazia para ele. */
 export type Ranking = { enabled: boolean; rows: RankingRow[] };
 
-/** Estrelas do mês dos filhos da família. Sem família (null) não há ranking. */
-export async function loadRanking(groupId: string | null, today = dateInSaoPaulo(new Date())): Promise<Ranking | null> {
-  if (!groupId) return null;
-  const dates = monthDates(monthKey(today));
-  const [setting] = await db
-    .select({ enabled: familySetting.rankingEnabled })
-    .from(familySetting)
-    .where(eq(familySetting.groupId, groupId))
-    .limit(1);
-  const enabled = setting?.enabled ?? true;
+const MAX_ROWS = 50;
+
+/**
+ * Totais de estrelas, medalhas e taças dos filhos que participam, do maior para o menor.
+ * Sem posição: a lista só ordena, não classifica. Quem foi tirado da lista não aparece.
+ */
+export async function loadRanking(childId: string): Promise<Ranking> {
+  const [self] = await db.select({ enabled: user.rankingVisible }).from(user).where(eq(user.id, childId)).limit(1);
+  const enabled = self?.enabled ?? true;
   if (!enabled) return { enabled, rows: [] };
-  const stars = count(achievement.id);
+  const total = (kind: AwardKind) => sql<number>`count(*) filter (where ${achievement.kind} = ${kind})`.mapWith(Number);
+  const [stars, medals, trophies] = [total("star"), total("medal"), total("trophy")];
   const rows = await db
-    .select({ id: user.id, name: user.name, stars })
+    .select({ id: user.id, name: user.name, photoAt: profilePhoto.updatedAt, stars, medals, trophies })
     .from(user)
-    .leftJoin(
-      achievement,
-      and(
-        eq(achievement.userId, user.id),
-        eq(achievement.kind, "star"),
-        between(achievement.periodKey, dates[0], dates[dates.length - 1]),
-      ),
-    )
-    .where(and(eq(user.groupId, groupId), eq(user.role, "user"), eq(user.pending, false)))
-    .groupBy(user.id, user.name)
-    .orderBy(desc(stars), asc(user.name));
-  return { enabled, rows };
+    .leftJoin(achievement, eq(achievement.userId, user.id))
+    .leftJoin(profilePhoto, eq(profilePhoto.userId, user.id))
+    .where(and(eq(user.role, "user"), eq(user.pending, false), eq(user.status, "active"), eq(user.rankingVisible, true)))
+    .groupBy(user.id, user.name, profilePhoto.updatedAt)
+    .orderBy(desc(stars), desc(medals), desc(trophies), asc(user.name))
+    .limit(MAX_ROWS);
+  return {
+    enabled,
+    rows: rows.map(({ photoAt, name, ...row }) => ({
+      ...row,
+      name: name.trim().split(/\s+/)[0] ?? name,
+      photoVersion: photoAt ? photoAt.getTime() : null,
+    })),
+  };
 }
 
-/** Admin liga ou desliga o ranking da família do filho. */
+/** O admin coloca o filho na lista de conquistas ou o tira dela. */
 export async function setRanking(actor: Actor, childId: string, enabled: boolean): Promise<boolean> {
   if (!(await canManageChild(actor, childId))) return false;
-  const [child] = await db.select({ groupId: user.groupId }).from(user).where(eq(user.id, childId)).limit(1);
-  if (!child?.groupId) return false;
-  await db
-    .insert(familySetting)
-    .values({ groupId: child.groupId, rankingEnabled: enabled })
-    .onConflictDoUpdate({ target: familySetting.groupId, set: { rankingEnabled: enabled } });
+  await db.update(user).set({ rankingVisible: enabled }).where(eq(user.id, childId));
   return true;
 }
 
