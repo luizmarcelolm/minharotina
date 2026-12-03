@@ -19,8 +19,21 @@ O nome na tela, no ícone e no título do navegador é **Minha Rotina**. O plano
 os dois veem e cuidam dos mesmos filhos, inclusive os que o outro convidou. Admins de famílias
 diferentes não veem os filhos um do outro. Um admin convidado pelo superadmin começa uma família nova.
 
-O convite é gerado em **Perfil**, escolhendo se quem abrir o link entra como **Admin** ou como
-**Usuário (filho)**.
+## Como configurar um filho
+
+O filho existe **antes** de ter conta, então dá para montar a rotina e só depois mandar o link:
+
+1. Em **Tarefas**, crie o filho (só o nome) em **Novo filho**.
+2. Monte as tarefas dele: nome, descrição e os dias.
+3. Tem outro filho com a mesma rotina? Em **Duplicar para outro filho**, informe o nome novo: ele
+   nasce com uma cópia de todas as tarefas (as cópias são independentes).
+4. Em **Perfil**, escolha **Usuário (filho)**, selecione **para qual filho é o link** e gere o link.
+   Quem abrir o link informa e-mail e senha e já entra com as tarefas prontas.
+
+Filho sem conta não aparece em **Hoje** (não há o que acompanhar) e aparece em **Perfil** como
+"Aguardando cadastro". Ele pode ser excluído como qualquer outro.
+
+O convite de **Admin** também sai de **Perfil**, escolhendo a opção **Admin**.
 
 Só existe conta por convite: link de uso único, que vale 24 horas. A primeira conta
 (superadmin) nasce pelo comando `npm run create-superadmin`.

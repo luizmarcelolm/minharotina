@@ -4,6 +4,7 @@ import {
   cleanup,
   createAccount,
   createdByOf,
+  createChildViaUi,
   groupOf,
   idByEmail,
   resetRateLimit,
@@ -53,7 +54,7 @@ async function openAs(browser: Browser, email: string) {
 async function inviteLink(page: Page, type: "admin" | "user"): Promise<string> {
   await page.goto("/perfil");
   await page.getByRole("radio", { name: type === "admin" ? "Admin" : "Usuário (filho)" }).check({ force: true });
-  await page.getByRole("button", { name: /Gerar convite/ }).click();
+  await page.getByRole("button", { name: /Gerar (convite|link)/ }).click();
   const field = page.getByLabel("Link do convite");
   await expect(field).toBeVisible();
   return field.inputValue();
@@ -93,7 +94,7 @@ test("admin escolhe o tipo: convite de admin cria um co-admin da mesma família"
   // O co-admin vê o filho do admin A e pode criar tarefa para ele.
   await expect(b.page.getByText("Rotina de Kid Um")).toBeVisible();
   await b.page.goto("/tarefas");
-  await expect(b.page.getByText("Tarefas de Kid Um")).toBeVisible();
+  await expect(b.page.getByText("Tarefas de Kid Um", { exact: true })).toBeVisible();
   const form = b.page.locator("section", { hasText: "Nova tarefa" });
   await form.getByLabel("Nome da tarefa").fill("Feita pelo co-admin");
   await form.getByLabel("Seg", { exact: true }).check({ force: true });
@@ -106,6 +107,7 @@ test("admin escolhe o tipo: convite de admin cria um co-admin da mesma família"
 
 test("filho convidado pelo co-admin entra na família e o admin A também o vê", async ({ browser }) => {
   const b = await openAs(browser, emails.adminB);
+  await createChildViaUi(b.page, "Kid Dois");
   const link = await inviteLink(b.page, "user");
   const kid = await signUp(browser, link, "Kid Dois", emails.kid2);
   ids.kid2 = await idByEmail(emails.kid2);

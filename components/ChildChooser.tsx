@@ -26,6 +26,7 @@ export function ChildChooser({ options, selectedId, basePath, keep = {} }: Props
             }`}
           >
             {c.name}
+            {c.pending && <span className="ml-2 text-xs font-normal opacity-80">(sem conta)</span>}
           </Link>
         );
       })}

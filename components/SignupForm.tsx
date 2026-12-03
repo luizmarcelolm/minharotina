@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { signupAction, type SignupFormState } from "@/server/actions/signup";
 
-export function SignupForm({ token }: { token: string }) {
+export function SignupForm({ token, defaultName = "" }: { token: string; defaultName?: string }) {
   const [state, action, pending] = useActionState<SignupFormState, FormData>(
     signupAction.bind(null, token),
     {},
@@ -13,7 +13,7 @@ export function SignupForm({ token }: { token: string }) {
     <form action={action} className="space-y-4">
       <label className="block space-y-1">
         <span>Nome</span>
-        <input name="name" autoComplete="name" required maxLength={80} className="field" />
+        <input name="name" defaultValue={defaultName} autoComplete="name" required maxLength={80} className="field" />
       </label>
       <label className="block space-y-1">
         <span>E-mail</span>

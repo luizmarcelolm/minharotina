@@ -2,18 +2,21 @@ import { DeleteUserButton } from "@/components/DeleteUserButton";
 import { InviteBox } from "@/components/InviteBox";
 import { OpenInvites } from "@/components/OpenInvites";
 import { requirePageUser } from "@/server/session";
+import { listChildren } from "@/server/tasks";
 import { listDeletableUsers } from "@/server/users";
 
-export default async function PerfilPage() {
+export default async function PerfilPage({ searchParams }: { searchParams: Promise<{ filho?: string }> }) {
   const user = await requirePageUser();
   if (user.role === "user") return <h1 className="text-3xl font-bold">Perfil</h1>;
 
+  const { filho } = await searchParams;
+  const pendingChildren = (await listChildren(user)).filter((child) => child.pending);
   const users = await listDeletableUsers(user);
   const roleLabel = { superadmin: "Superadmin", admin: "Admin", user: "Usuário" } as const;
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
-      <InviteBox viewer={user.role} />
+      <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
       <OpenInvites creatorId={user.id} />
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{user.role === "superadmin" ? "Contas" : "Usuários"}</h2>
@@ -27,7 +30,7 @@ export default async function PerfilPage() {
                   <p className="font-semibold">
                     {u.name} <span className="ml-1 text-sm font-normal text-slate-400">· {roleLabel[u.role]}</span>
                   </p>
-                  <p className="text-sm text-slate-400">{u.email}</p>
+                  <p className="text-sm text-slate-400">{u.pending ? "Aguardando cadastro" : u.email}</p>
                 </div>
                 <DeleteUserButton userId={u.id} name={u.name} dependents={u.dependents} />
               </li>

@@ -10,12 +10,15 @@ import { ForbiddenError, requireActor } from "../session";
 
 export type InviteFormState = { link?: string; whatsapp?: string; error?: string };
 
-export async function createInviteAction(role: unknown): Promise<InviteFormState> {
+export async function createInviteAction(role: unknown, childId?: unknown): Promise<InviteFormState> {
   const parsed = z.enum(["admin", "user"]).safeParse(role);
   if (!parsed.success) return { error: "Convite inválido." };
+  const child = z.string().min(1).max(128).optional().safeParse(childId ?? undefined);
+  if (!child.success) return { error: "Convite inválido." };
+  if (parsed.data === "user" && !child.data) return { error: "Escolha para qual filho é o link." };
   try {
     const actor = await requireActor(["superadmin", "admin"]);
-    const created = await createInvite(actor, parsed.data);
+    const created = await createInvite(actor, parsed.data, child.data);
     if (!created) return { error: "Sem permissão." };
     const link = `${await appOrigin()}/convite/${created.token}`;
     revalidatePath("/perfil");

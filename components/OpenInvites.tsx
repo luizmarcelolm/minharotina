@@ -12,7 +12,7 @@ export async function OpenInvites({ creatorId }: { creatorId: string }) {
         <form key={item.id} action={revokeInviteAction} className="card flex items-center justify-between gap-3">
           <input type="hidden" name="id" value={item.id} />
           <span className="text-base">
-            {item.role === "admin" ? "Admin" : "Usuário"} · expira em {formatDateTime(item.expiresAt)}
+            {item.role === "admin" ? "Admin" : `Filho: ${item.childName ?? "—"}`} · expira em {formatDateTime(item.expiresAt)}
           </span>
           <button type="submit" className="btn btn-danger !w-auto">
             Cancelar

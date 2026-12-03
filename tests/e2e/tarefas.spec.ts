@@ -68,7 +68,7 @@ function setHidden(input: Locator, value: string) {
 test("admin só vê o próprio filho e cria tarefa com os dias marcados", async ({ browser }) => {
   const { context, page } = await openAs(browser, emails.adminA);
   await page.getByRole("link", { name: "Tarefas" }).click();
-  await expect(page.getByText("Tarefas de Filho A")).toBeVisible();
+  await expect(page.getByText("Tarefas de Filho A", { exact: true })).toBeVisible();
   await expect(page.getByText("Filho B")).toHaveCount(0);
 
   const form = page.locator("section", { hasText: "Nova tarefa" });
@@ -154,7 +154,7 @@ test("admin não grava tarefa em filho de outro admin", async ({ browser }) => {
   const before = await tasksOf(ids.filhoA);
   const { context, page } = await openAs(browser, emails.adminB);
   await page.goto("/tarefas");
-  await expect(page.getByText("Tarefas de Filho B")).toBeVisible();
+  await expect(page.getByText("Tarefas de Filho B", { exact: true })).toBeVisible();
 
   // Criar: troca o filho escondido do formulário pelo filho do outro admin.
   const form = page.locator("section", { hasText: "Nova tarefa" });
@@ -193,7 +193,7 @@ test("superadmin vê todos os filhos e cria tarefa para qualquer um", async ({ b
   await expect(chooser.getByRole("link", { name: "Filho B", exact: true })).toBeVisible();
 
   await chooser.getByRole("link", { name: "Filho A" }).click();
-  await expect(page.getByText("Tarefas de Filho A")).toBeVisible();
+  await expect(page.getByText("Tarefas de Filho A", { exact: true })).toBeVisible();
   const form = page.locator("section", { hasText: "Nova tarefa" });
   await form.getByLabel("Nome da tarefa").fill("Feita pelo super");
   await setDays(form, DAY_LABELS);

@@ -5,7 +5,7 @@ import { db, schema } from "./db";
 const { user, errorLog, invite } = schema;
 
 export async function systemStats() {
-  const [accounts] = await db.select({ n: count() }).from(user).where(eq(user.status, "active"));
+  const [accounts] = await db.select({ n: count() }).from(user).where(and(eq(user.status, "active"), eq(user.pending, false)));
   const [openErrors] = await db.select({ n: count() }).from(errorLog).where(eq(errorLog.resolved, false));
   const [lastUser] = await db.select({ at: max(user.updatedAt) }).from(user);
   const [lastInvite] = await db.select({ at: max(invite.createdAt) }).from(invite);

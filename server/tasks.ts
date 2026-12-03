@@ -8,16 +8,20 @@ import { db, schema } from "./db";
 const { user, task, taskCheck } = schema;
 
 export type TaskRow = typeof task.$inferSelect;
-export type Child = { id: string; name: string };
+export type Child = { id: string; name: string; pending: boolean };
 
-/** Filhos que o ator pode ver: superadmin todos; admin os da sua família. */
-export async function listChildren(actor: Actor): Promise<Child[]> {
+/**
+ * Filhos que o ator pode ver: superadmin todos; admin os da sua família.
+ * Por padrão inclui os que ainda não têm conta (`pending`); `onlyWithAccount` tira esses.
+ */
+export async function listChildren(actor: Actor, options: { onlyWithAccount?: boolean } = {}): Promise<Child[]> {
   if (actor.role === "admin" && !actor.groupId) return [];
-  const where =
+  const scope =
     actor.role === "superadmin"
       ? eq(user.role, "user")
       : and(eq(user.role, "user"), eq(user.groupId, actor.groupId ?? ""));
-  return db.select({ id: user.id, name: user.name }).from(user).where(where).orderBy(asc(user.name));
+  const where = options.onlyWithAccount ? and(scope, eq(user.pending, false)) : scope;
+  return db.select({ id: user.id, name: user.name, pending: user.pending }).from(user).where(where).orderBy(asc(user.name));
 }
 
 export async function listTasks(childId: string): Promise<TaskRow[]> {
@@ -26,7 +30,7 @@ export async function listTasks(childId: string): Promise<TaskRow[]> {
 
 async function targetOf(childId: string) {
   const [row] = await db
-    .select({ id: user.id, role: user.role, createdBy: user.createdBy, groupId: user.groupId })
+    .select({ id: user.id, role: user.role, createdBy: user.createdBy, groupId: user.groupId, pending: user.pending })
     .from(user)
     .where(eq(user.id, childId))
     .limit(1);
@@ -37,6 +41,14 @@ async function targetOf(childId: string) {
 export async function canManageChild(actor: Actor, childId: string): Promise<boolean> {
   const target = await targetOf(childId);
   return !!target && canManageTasks(actor, target);
+}
+
+/** O filho (sem conta ainda) que o ator pode ligar a um convite, ou null. */
+export async function pendingChildFor(actor: Actor, childId: string): Promise<Child | null> {
+  const target = await targetOf(childId);
+  if (!target || !target.pending || !canManageTasks(actor, target)) return null;
+  const [row] = await db.select({ id: user.id, name: user.name }).from(user).where(eq(user.id, childId)).limit(1);
+  return row ? { ...row, pending: true } : null;
 }
 
 /** Ajusta só a marcação de hoje. Dias anteriores nunca são tocados. */

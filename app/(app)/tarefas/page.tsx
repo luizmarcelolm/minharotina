@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { ChildChooser } from "@/components/ChildChooser";
+import { DuplicateChildForm, NewChildForm } from "@/components/ChildForms";
 import { TaskForm } from "@/components/TaskForm";
 import { TaskList } from "@/components/TaskList";
 import { pickChild } from "@/lib/tasks";
@@ -15,7 +17,11 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
     return (
       <>
         <h1 className="text-3xl font-bold">Tarefas</h1>
-        <p className="card">Convide um usuário em Perfil para criar tarefas.</p>
+        <p className="text-slate-400">Comece criando o seu filho. Depois monte as tarefas dele e, por fim, gere o link de cadastro em Perfil.</p>
+        <section className="card space-y-3">
+          <h2 className="text-xl font-semibold">Novo filho</h2>
+          <NewChildForm />
+        </section>
       </>
     );
   }
@@ -27,6 +33,15 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
       <h1 className="text-3xl font-bold">Tarefas</h1>
       <ChildChooser options={children} selectedId={child.id} basePath="/tarefas" />
       <p className="text-slate-400">Tarefas de {child.name}</p>
+      {child.pending && (
+        <p className="card">
+          {child.name} ainda não tem conta.{" "}
+          <Link href={`/perfil?filho=${child.id}`} className="font-semibold text-amber-400 underline">
+            Gerar o link de cadastro
+          </Link>{" "}
+          quando as tarefas estiverem prontas.
+        </p>
+      )}
       <section className="card space-y-3">
         <h2 className="text-xl font-semibold">Nova tarefa</h2>
         <TaskForm childId={child.id} submitLabel="Adicionar tarefa" />
@@ -35,6 +50,16 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
         <h2 className="text-xl font-semibold">Tarefas</h2>
         <TaskList tasks={tasks} />
       </section>
+      <section className="card space-y-3">
+        <h2 className="text-xl font-semibold">Duplicar para outro filho</h2>
+        <DuplicateChildForm sourceId={child.id} sourceName={child.name} />
+      </section>
+      <details className="card">
+        <summary className="flex min-h-12 cursor-pointer items-center text-xl font-semibold">Adicionar outro filho</summary>
+        <div className="mt-3">
+          <NewChildForm />
+        </div>
+      </details>
     </>
   );
 }

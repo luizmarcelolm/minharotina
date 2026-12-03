@@ -1,10 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { InviteRole } from "@/lib/permissions";
 import { createInviteAction, type InviteFormState } from "@/server/actions/invites";
 
-type Props = { viewer: "superadmin" | "admin" };
+type PendingChild = { id: string; name: string };
+
+type Props = {
+  viewer: "superadmin" | "admin";
+  /** Filhos que ainda não têm conta: o link de filho é sempre de um deles. */
+  pendingChildren: PendingChild[];
+  defaultChildId?: string;
+};
 
 const OPTIONS: Record<Props["viewer"], { value: InviteRole; label: string; hint: string }[]> = {
   superadmin: [
@@ -17,18 +25,23 @@ const OPTIONS: Record<Props["viewer"], { value: InviteRole; label: string; hint:
   ],
 };
 
-export function InviteBox({ viewer }: Props) {
+export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
   const [role, setRole] = useState<InviteRole>("user");
+  const firstChild = pendingChildren.find((c) => c.id === defaultChildId)?.id ?? pendingChildren[0]?.id ?? "";
+  const [childId, setChildId] = useState(firstChild);
   const [state, setState] = useState<InviteFormState>({});
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const options = OPTIONS[viewer];
   const chosen = options.find((option) => option.value === role)!;
+  const childName = pendingChildren.find((c) => c.id === childId)?.name;
+  const needsChild = role === "user";
+  const blocked = needsChild && !childId;
 
   function create() {
     setCopied(false);
     setState({});
-    start(async () => setState(await createInviteAction(role)));
+    start(async () => setState(await createInviteAction(role, needsChild ? childId : undefined)));
   }
 
   async function copy() {
@@ -65,8 +78,37 @@ export function InviteBox({ viewer }: Props) {
         <p className="text-sm text-slate-400">{chosen.hint}</p>
       </fieldset>
 
-      <button type="button" onClick={create} disabled={pending} className="btn btn-primary">
-        {pending ? "Gerando…" : `Gerar convite de ${chosen.label.toLowerCase()}`}
+      {needsChild &&
+        (pendingChildren.length === 0 ? (
+          <p className="card">
+            Todos os seus filhos já têm conta (ou você ainda não criou nenhum).{" "}
+            <Link href="/tarefas" className="font-semibold text-amber-400 underline">
+              Crie o filho e as tarefas primeiro
+            </Link>
+            , depois volte aqui para gerar o link.
+          </p>
+        ) : (
+          <label className="block space-y-1">
+            <span>Para qual filho é este link?</span>
+            <select
+              value={childId}
+              onChange={(event) => {
+                setChildId(event.target.value);
+                setState({});
+              }}
+              className="field"
+            >
+              {pendingChildren.map((child) => (
+                <option key={child.id} value={child.id}>
+                  {child.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+
+      <button type="button" onClick={create} disabled={pending || blocked} className="btn btn-primary">
+        {pending ? "Gerando…" : needsChild ? `Gerar link para ${childName ?? "o filho"}` : "Gerar convite de admin"}
       </button>
       {state.error && (
         <p role="alert" className="text-red-300">
@@ -76,7 +118,8 @@ export function InviteBox({ viewer }: Props) {
       {state.link && (
         <div className="card space-y-3">
           <p className="text-sm text-slate-400">
-            Convite de {chosen.label.toLowerCase()}. Link de uso único, vale por 24 horas. Ele só aparece agora.
+            {needsChild ? `Link do cadastro de ${childName ?? "filho"}.` : "Convite de admin."} Uso único, vale por 24 horas.
+            Ele só aparece agora.
           </p>
           <input readOnly value={state.link} aria-label="Link do convite" className="field text-base" />
           <button type="button" onClick={copy} className="btn btn-secondary">

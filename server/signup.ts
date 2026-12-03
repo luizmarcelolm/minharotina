@@ -1,5 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { membershipFor } from "../lib/groups";
 import { isRole } from "../lib/permissions";
 import { signupSchema } from "../lib/schemas";
@@ -25,40 +25,66 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
   const claimed = await claimInvite(token);
   if (!claimed) return { ok: false, error: "INVALID_INVITE" };
 
-  // Família e "convidado por" saem de quem criou o convite.
-  const [creator] = await db
-    .select({ id: schema.user.id, role: schema.user.role, createdBy: schema.user.createdBy, groupId: schema.user.groupId })
-    .from(schema.user)
-    .where(eq(schema.user.id, claimed.createdBy))
-    .limit(1);
-  if (!creator || !isRole(creator.role)) {
-    await releaseInvite(claimed.id);
-    return { ok: false, error: "INVALID_INVITE" };
-  }
-
   try {
-    const userId = crypto.randomUUID();
-    const membership = membershipFor(creator, claimed.role, userId);
     const passwordHash = await hashPassword(password);
-    await db.batch([
-      db.insert(schema.user).values({
-        id: userId,
-        name,
-        email,
-        role: claimed.role,
-        status: "active",
-        createdBy: membership.createdBy,
-        groupId: membership.groupId,
-      }),
-      db.insert(schema.account).values({
-        id: crypto.randomUUID(),
-        accountId: userId,
-        providerId: "credential",
-        userId,
-        password: passwordHash,
-      }),
-      db.update(schema.invite).set({ usedBy: userId }).where(eq(schema.invite.id, claimed.id)),
-    ]);
+    let userId: string;
+
+    if (claimed.childId) {
+      // Convite de filho: assume o filho que já existe, com as tarefas dele.
+      const [child] = await db
+        .select({ id: schema.user.id })
+        .from(schema.user)
+        .where(and(eq(schema.user.id, claimed.childId), eq(schema.user.pending, true)))
+        .limit(1);
+      if (!child) {
+        await releaseInvite(claimed.id);
+        return { ok: false, error: "INVALID_INVITE" };
+      }
+      userId = child.id;
+      await db.batch([
+        db.update(schema.user).set({ name, email, pending: false }).where(eq(schema.user.id, userId)),
+        db.insert(schema.account).values({
+          id: crypto.randomUUID(),
+          accountId: userId,
+          providerId: "credential",
+          userId,
+          password: passwordHash,
+        }),
+        db.update(schema.invite).set({ usedBy: userId }).where(eq(schema.invite.id, claimed.id)),
+      ]);
+    } else {
+      // Convite de admin: família e "convidado por" saem de quem criou o convite.
+      const [creator] = await db
+        .select({ id: schema.user.id, role: schema.user.role, createdBy: schema.user.createdBy, groupId: schema.user.groupId })
+        .from(schema.user)
+        .where(eq(schema.user.id, claimed.createdBy))
+        .limit(1);
+      if (!creator || !isRole(creator.role)) {
+        await releaseInvite(claimed.id);
+        return { ok: false, error: "INVALID_INVITE" };
+      }
+      userId = crypto.randomUUID();
+      const membership = membershipFor(creator, claimed.role, userId);
+      await db.batch([
+        db.insert(schema.user).values({
+          id: userId,
+          name,
+          email,
+          role: claimed.role,
+          status: "active",
+          createdBy: membership.createdBy,
+          groupId: membership.groupId,
+        }),
+        db.insert(schema.account).values({
+          id: crypto.randomUUID(),
+          accountId: userId,
+          providerId: "credential",
+          userId,
+          password: passwordHash,
+        }),
+        db.update(schema.invite).set({ usedBy: userId }).where(eq(schema.invite.id, claimed.id)),
+      ]);
+    }
   } catch (error) {
     await releaseInvite(claimed.id);
     throw error;

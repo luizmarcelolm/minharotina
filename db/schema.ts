@@ -43,6 +43,8 @@ export const user = pgTable(
     createdBy: text("created_by").references((): AnyPgColumn => user.id, { onDelete: "cascade" }),
     /** Família: admins da mesma família veem os mesmos filhos. É o id do primeiro admin dela. */
     groupId: text("group_id"),
+    /** Filho criado pelo admin que ainda não tem conta: existe para receber tarefas até o link ser usado. */
+    pending: boolean("pending").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -118,6 +120,8 @@ export const invite = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
     usedBy: text("used_by").references(() => user.id, { onDelete: "set null" }),
+    /** Convite de filho: o filho (ainda sem conta) que quem abrir o link vai assumir. */
+    childId: text("child_id").references(() => user.id, { onDelete: "cascade" }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     tokenHash: text("token_hash").notNull(),
   },

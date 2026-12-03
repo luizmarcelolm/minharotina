@@ -32,7 +32,7 @@ export default async function HojePage({
 
   // Admin e superadmin acompanham os filhos que podem ver (a lista já vem filtrada no servidor).
   const { filho, periodo } = await searchParams;
-  const children = await listChildren(user);
+  const children = await listChildren(user, { onlyWithAccount: true });
   const child = pickChild(children, filho);
   if (!child) {
     return (

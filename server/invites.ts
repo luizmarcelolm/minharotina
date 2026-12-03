@@ -7,20 +7,31 @@ import {
   newToken,
   type InviteState,
 } from "../lib/invite";
-import { canInviteRole, type InviteRole, type Role } from "../lib/permissions";
+import { canInviteRole, type Actor, type InviteRole } from "../lib/permissions";
 import { db, schema } from "./db";
+import { pendingChildFor } from "./tasks";
 
-const { invite } = schema;
+const { invite, user } = schema;
 
 export type InviteRow = typeof invite.$inferSelect;
 
-/** Cria o convite e devolve o token puro, que só existe agora. No banco fica o hash. */
-export async function createInvite(actor: { id: string; role: Role }, role: InviteRole) {
+/**
+ * Cria o convite e devolve o token puro, que só existe agora. No banco fica o hash.
+ * Convite de filho precisa apontar para um filho sem conta que o ator pode gerir:
+ * quem abrir o link assume aquele filho, com as tarefas que ele já tem.
+ */
+export async function createInvite(actor: Actor, role: InviteRole, childId?: string) {
   if (!canInviteRole(actor.role, role)) return null;
+  let targetChild: string | null = null;
+  if (role === "user") {
+    if (!childId || !(await pendingChildFor(actor, childId))) return null;
+    targetChild = childId;
+  }
   const token = newToken();
   await db.insert(invite).values({
     role,
     createdBy: actor.id,
+    childId: targetChild,
     expiresAt: inviteExpiry(new Date()),
     tokenHash: hashToken(token),
   });
@@ -30,8 +41,15 @@ export async function createInvite(actor: { id: string; role: Role }, role: Invi
 /** Convites ainda abertos de quem criou. O token não volta: o link só aparece na criação. */
 export async function listOpenInvites(creatorId: string) {
   return db
-    .select({ id: invite.id, role: invite.role, createdAt: invite.createdAt, expiresAt: invite.expiresAt })
+    .select({
+      id: invite.id,
+      role: invite.role,
+      createdAt: invite.createdAt,
+      expiresAt: invite.expiresAt,
+      childName: user.name,
+    })
     .from(invite)
+    .leftJoin(user, eq(user.id, invite.childId))
     .where(
       and(
         eq(invite.createdBy, creatorId),
@@ -58,15 +76,17 @@ export async function revokeInvite(creatorId: string, inviteId: string) {
     );
 }
 
-export async function inviteStateByToken(token: string): Promise<InviteState | "missing"> {
-  if (!isValidTokenFormat(token)) return "missing";
+/** Estado do convite e, se for de um filho, o nome dele (para a tela de cadastro). */
+export async function inviteInfo(token: string): Promise<{ state: InviteState | "missing"; childName: string | null }> {
+  if (!isValidTokenFormat(token)) return { state: "missing", childName: null };
   const [row] = await db
-    .select()
+    .select({ invite, childName: user.name })
     .from(invite)
+    .leftJoin(user, eq(user.id, invite.childId))
     .where(eq(invite.tokenHash, hashToken(token)))
     .limit(1);
-  if (!row) return "missing";
-  return inviteState(row, new Date());
+  if (!row) return { state: "missing", childName: null };
+  return { state: inviteState(row.invite, new Date()), childName: row.childName };
 }
 
 /** Marca o convite como usado numa só instrução; só uma pessoa consegue. */

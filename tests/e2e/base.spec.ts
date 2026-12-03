@@ -4,6 +4,7 @@ import {
   cleanup,
   createSuperadmin,
   expireInvitesOf,
+  createChildViaUi,
   resetRateLimit,
   testEmail,
 } from "./helpers";
@@ -35,7 +36,7 @@ async function login(page: Page, email: string, password = PASSWORD) {
 
 async function newInviteLink(page: Page, type: "admin" | "user"): Promise<string> {
   await page.getByRole("radio", { name: type === "admin" ? "Admin" : "Usuário (filho)" }).check({ force: true });
-  await page.getByRole("button", { name: /Gerar convite/ }).click();
+  await page.getByRole("button", { name: /Gerar (convite|link)/ }).click();
   const field = page.getByLabel("Link do convite");
   await expect(field).toBeVisible();
   return field.inputValue();
@@ -92,6 +93,7 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   const cancelledLink = await newInviteLink(page, "admin");
   await page.reload();
   await page.getByRole("button", { name: "Cancelar" }).first().click();
+  await expect(page.getByRole("button", { name: "Cancelar" })).toHaveCount(0); // já saiu da lista
   const cancelled = await browser.newContext();
   const cancelledPage = await cancelled.newPage();
   await cancelledPage.goto(cancelledLink);
@@ -113,7 +115,8 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   await admin.page.goto("/sistema");
   await expect(admin.page).toHaveURL(/\/hoje$/);
 
-  // Admin convida o filho.
+  // Admin cria o filho primeiro e depois gera o link dele.
+  await createChildViaUi(admin.page, "Filho Teste");
   await admin.page.getByRole("link", { name: "Perfil" }).click();
   const userLink = await newInviteLink(admin.page, "user");
   const child = await signUp(browser, userLink, "Filho Teste", userEmail);
@@ -146,6 +149,7 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
 test("superadmin também convida usuário", async ({ page, browser }) => {
   await login(page, superEmail);
   await expect(page).toHaveURL(/\/hoje$/);
+  await createChildViaUi(page, "Filho do Super");
   await page.getByRole("link", { name: "Perfil" }).click();
   const link = await newInviteLink(page, "user");
   const child = await signUp(browser, link, "Filho do Super", testEmail("filho-super"));

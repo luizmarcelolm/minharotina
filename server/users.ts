@@ -5,17 +5,39 @@ import { db, schema } from "./db";
 
 const { user } = schema;
 
-export type ManagedUser = { id: string; name: string; email: string; role: Role; dependents: number };
+export type ManagedUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  dependents: number;
+  /** Filho que ainda não tem conta (o link de cadastro não foi usado). */
+  pending: boolean;
+};
 
 /** Contas que o ator pode excluir: superadmin todas (menos a dele); admin só os que convidou. */
 export async function listDeletableUsers(actor: Actor): Promise<ManagedUser[]> {
   const rows = await db
-    .select({ id: user.id, name: user.name, email: user.email, role: user.role, createdBy: user.createdBy })
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      createdBy: user.createdBy,
+      pending: user.pending,
+    })
     .from(user)
     .orderBy(asc(user.name));
   return rows
     .filter((row) => canDeleteUser(actor, row))
-    .map(({ id, name, email, role }) => ({ id, name, email, role, dependents: countDescendants(rows, id) }));
+    .map(({ id, name, email, role, pending }) => ({
+      id,
+      name,
+      email: pending ? "" : email,
+      role,
+      pending,
+      dependents: countDescendants(rows, id),
+    }));
 }
 
 /**

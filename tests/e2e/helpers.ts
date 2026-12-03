@@ -1,6 +1,8 @@
+import { expect, type Page } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, gte, like } from "drizzle-orm";
 import { connect, schema } from "../../db/connect";
+import { placeholderEmail } from "../../lib/children";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL ausente. Rode com npm run test:e2e.");
@@ -152,4 +154,45 @@ export async function cleanup() {
       .where(and(like(schema.user.email, `e2e-%${DOMAIN}`), eq(schema.user.role, role)));
   }
   await db.delete(schema.errorLog).where(gte(schema.errorLog.createdAt, STARTED_AT));
+}
+
+/** Cria um filho (só o nome) pela tela Tarefas e devolve o id dele, tirado da URL. */
+export async function createChildViaUi(page: Page, name: string): Promise<string> {
+  await page.goto("/tarefas");
+  const field = page.getByLabel("Nome do filho");
+  if (!(await field.isVisible())) await page.getByText("Adicionar outro filho").click();
+  await field.fill(name);
+  await page.getByRole("button", { name: "Adicionar filho" }).click();
+  await expect(page).toHaveURL(/\/tarefas\?filho=/);
+  return new URL(page.url()).searchParams.get("filho")!;
+}
+
+/** Filho sem conta, criado direto no banco (atalho só dos testes). */
+export async function createPendingChild(input: { name: string; createdBy: string; groupId: string | null }) {
+  const id = crypto.randomUUID();
+  await db.insert(schema.user).values({
+    id,
+    name: input.name,
+    email: placeholderEmail(id),
+    role: "user",
+    createdBy: input.createdBy,
+    groupId: input.groupId,
+    pending: true,
+  });
+  return id;
+}
+
+export async function userRow(userId: string) {
+  const [row] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+  return row ?? null;
+}
+
+export async function hasCredential(userId: string): Promise<boolean> {
+  const rows = await db.select({ id: schema.account.id }).from(schema.account).where(eq(schema.account.userId, userId));
+  return rows.length > 0;
+}
+
+export async function inviteOf(childId: string) {
+  const [row] = await db.select().from(schema.invite).where(eq(schema.invite.childId, childId));
+  return row ?? null;
 }
