@@ -33,8 +33,9 @@ async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-async function newInviteLink(page: Page, buttonName: string): Promise<string> {
-  await page.getByRole("button", { name: buttonName }).click();
+async function newInviteLink(page: Page, type: "admin" | "user"): Promise<string> {
+  await page.getByRole("radio", { name: type === "admin" ? "Admin" : "Usuário (filho)" }).check({ force: true });
+  await page.getByRole("button", { name: /Gerar convite/ }).click();
   const field = page.getByLabel("Link do convite");
   await expect(field).toBeVisible();
   return field.inputValue();
@@ -73,8 +74,13 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   await page.getByRole("link", { name: "Sistema" }).click();
   await expect(page.getByRole("heading", { name: "Sistema" })).toBeVisible();
 
+  // Convites ficam em Perfil: o superadmin escolhe se a pessoa entra como admin ou como filho.
+  await page.getByRole("link", { name: "Perfil" }).click();
+  await expect(page.getByRole("radio", { name: "Admin" })).toHaveCount(1);
+  await expect(page.getByRole("radio", { name: "Usuário (filho)" })).toHaveCount(1);
+
   // Convite de admin: funciona uma vez e depois é recusado.
-  const adminLink = await newInviteLink(page, "Convidar admin");
+  const adminLink = await newInviteLink(page, "admin");
   const admin = await signUp(browser, adminLink, "Admin Teste", adminEmail);
   const reuse = await browser.newContext();
   const reusePage = await reuse.newPage();
@@ -83,7 +89,7 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   await reuse.close();
 
   // Convite cancelado é recusado.
-  const cancelledLink = await newInviteLink(page, "Convidar admin");
+  const cancelledLink = await newInviteLink(page, "admin");
   await page.reload();
   await page.getByRole("button", { name: "Cancelar" }).first().click();
   const cancelled = await browser.newContext();
@@ -93,7 +99,7 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   await cancelled.close();
 
   // Convite vencido é recusado.
-  const expiredLink = await newInviteLink(page, "Convidar admin");
+  const expiredLink = await newInviteLink(page, "admin");
   await expireInvitesOf(superId);
   const expired = await browser.newContext();
   const expiredPage = await expired.newPage();
@@ -109,7 +115,7 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
 
   // Admin convida o filho.
   await admin.page.getByRole("link", { name: "Perfil" }).click();
-  const userLink = await newInviteLink(admin.page, "Convidar usuário");
+  const userLink = await newInviteLink(admin.page, "user");
   const child = await signUp(browser, userLink, "Filho Teste", userEmail);
 
   // Filho: sem barra, sem Tarefas, sem Sistema.
@@ -121,7 +127,7 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   }
 
   // Superadmin bloqueia o admin: a sessão aberta cai e o login é recusado.
-  await page.reload();
+  await page.goto("/sistema");
   await page.getByRole("button", { name: "Bloquear" }).first().click();
   await expect(page.getByRole("button", { name: "Desbloquear" })).toBeVisible();
   await admin.page.goto("/perfil");
@@ -141,7 +147,7 @@ test("superadmin também convida usuário", async ({ page, browser }) => {
   await login(page, superEmail);
   await expect(page).toHaveURL(/\/hoje$/);
   await page.getByRole("link", { name: "Perfil" }).click();
-  const link = await newInviteLink(page, "Convidar usuário");
+  const link = await newInviteLink(page, "user");
   const child = await signUp(browser, link, "Filho do Super", testEmail("filho-super"));
   await expect(child.page.getByText("Nada para hoje.")).toBeVisible();
   await child.context.close();

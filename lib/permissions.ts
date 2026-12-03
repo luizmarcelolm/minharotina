@@ -1,8 +1,8 @@
 export type Role = "superadmin" | "admin" | "user";
 export type Status = "active" | "blocked";
 
-export type Actor = { id: string; role: Role };
-export type Target = { id: string; role: Role; createdBy: string | null };
+export type Actor = { id: string; role: Role; groupId?: string | null };
+export type Target = { id: string; role: Role; createdBy: string | null; groupId?: string | null };
 
 export function isRole(value: unknown): value is Role {
   return value === "superadmin" || value === "admin" || value === "user";
@@ -14,11 +14,12 @@ export function canLogin(status: string): boolean {
 
 export type InviteRole = "admin" | "user";
 
-/** Superadmin convida admin e usuário; admin convida só usuário; usuário não convida. */
+/**
+ * Superadmin e admin convidam admin ou usuário; usuário não convida.
+ * Admin convidado por admin é da mesma família: vê os mesmos filhos.
+ */
 export function canInviteRole(actor: Role, target: InviteRole): boolean {
-  if (actor === "superadmin") return true;
-  if (actor === "admin") return target === "user";
-  return false;
+  return (actor === "superadmin" || actor === "admin") && (target === "admin" || target === "user");
 }
 
 export function canAccessSystem(role: Role): boolean {
@@ -34,15 +35,20 @@ export function canBlock(actor: Actor, target: Target): boolean {
   return actor.role === "superadmin" && target.role === "admin" && actor.id !== target.id;
 }
 
-/** Superadmin enxerga todos. Admin, só quem ele convidou. Usuário, só a si mesmo. */
+/**
+ * Superadmin enxerga todos. Admin enxerga os filhos da sua família (os que ele e os outros
+ * admins da família convidaram). Usuário, só a si mesmo.
+ */
 export function canViewUser(actor: Actor, target: Target): boolean {
   if (actor.id === target.id) return true;
   if (actor.role === "superadmin") return true;
-  if (actor.role === "admin") return target.role === "user" && target.createdBy === actor.id;
+  if (actor.role === "admin") {
+    return target.role === "user" && !!actor.groupId && target.groupId === actor.groupId;
+  }
   return false;
 }
 
-/** Tarefa é do filho. Superadmin mexe em qualquer filho; admin, só nos que convidou. */
+/** Tarefa é do filho. Superadmin mexe em qualquer filho; admin, nos filhos da sua família. */
 export function canManageTasks(actor: Actor, target: Target): boolean {
   return canAccessTasks(actor.role) && target.role === "user" && canViewUser(actor, target);
 }

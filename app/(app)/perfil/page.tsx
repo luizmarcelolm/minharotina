@@ -13,7 +13,7 @@ export default async function PerfilPage() {
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
-      <InviteBox role="user" label="Convidar usuário" />
+      <InviteBox viewer={user.role} />
       <OpenInvites creatorId={user.id} />
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">{user.role === "superadmin" ? "Contas" : "Usuários"}</h2>

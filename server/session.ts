@@ -8,15 +8,23 @@ export type CurrentUser = {
   name: string;
   email: string;
   role: Role;
+  /** Família do admin (admins da mesma família veem os mesmos filhos). */
+  groupId: string | null;
 };
 
 /** Lê a sessão e confere papel e bloqueio no banco a cada chamada. */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
-  const u = session.user as typeof session.user & { role?: unknown; status?: unknown };
+  const u = session.user as typeof session.user & { role?: unknown; status?: unknown; groupId?: unknown };
   if (!isRole(u.role) || typeof u.status !== "string" || !canLogin(u.status)) return null;
-  return { id: u.id, name: u.name, email: u.email, role: u.role };
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    groupId: typeof u.groupId === "string" ? u.groupId : null,
+  };
 }
 
 /** Para telas: sem sessão vai para o login; papel errado volta para o início. */

@@ -1,5 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
+import { membershipFor } from "../lib/groups";
+import { isRole } from "../lib/permissions";
 import { signupSchema } from "../lib/schemas";
 import { auth } from "./auth";
 import { db, schema } from "./db";
@@ -23,8 +25,20 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
   const claimed = await claimInvite(token);
   if (!claimed) return { ok: false, error: "INVALID_INVITE" };
 
+  // Família e "convidado por" saem de quem criou o convite.
+  const [creator] = await db
+    .select({ id: schema.user.id, role: schema.user.role, createdBy: schema.user.createdBy, groupId: schema.user.groupId })
+    .from(schema.user)
+    .where(eq(schema.user.id, claimed.createdBy))
+    .limit(1);
+  if (!creator || !isRole(creator.role)) {
+    await releaseInvite(claimed.id);
+    return { ok: false, error: "INVALID_INVITE" };
+  }
+
   try {
     const userId = crypto.randomUUID();
+    const membership = membershipFor(creator, claimed.role, userId);
     const passwordHash = await hashPassword(password);
     await db.batch([
       db.insert(schema.user).values({
@@ -33,7 +47,8 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
         email,
         role: claimed.role,
         status: "active",
-        createdBy: claimed.createdBy,
+        createdBy: membership.createdBy,
+        groupId: membership.groupId,
       }),
       db.insert(schema.account).values({
         id: crypto.randomUUID(),

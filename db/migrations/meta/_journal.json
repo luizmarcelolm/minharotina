@@ -29,6 +29,13 @@
       "when": 1796254730778,
       "tag": "0003_mushy_ultron",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796257596321,
+      "tag": "0004_nostalgic_talon",
+      "breakpoints": true
     }
   ]
 }

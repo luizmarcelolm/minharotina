@@ -24,6 +24,7 @@ export const auth = betterAuth({
       role: { type: "string", required: true, defaultValue: "user", input: false },
       status: { type: "string", required: true, defaultValue: "active", input: false },
       createdBy: { type: "string", required: false, input: false },
+      groupId: { type: "string", required: false, input: false },
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 30 },

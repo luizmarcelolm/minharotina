@@ -41,10 +41,12 @@ export const user = pgTable(
     role: text("role", { enum: ["superadmin", "admin", "user"] }).notNull().default("user"),
     status: text("status", { enum: ["active", "blocked"] }).notNull().default("active"),
     createdBy: text("created_by").references((): AnyPgColumn => user.id, { onDelete: "cascade" }),
+    /** Família: admins da mesma família veem os mesmos filhos. É o id do primeiro admin dela. */
+    groupId: text("group_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("user_created_by_idx").on(t.createdBy)],
+  (t) => [index("user_created_by_idx").on(t.createdBy), index("user_group_id_idx").on(t.groupId)],
 );
 
 export const session = pgTable(

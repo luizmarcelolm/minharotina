@@ -36,9 +36,9 @@ describe("convite por papel", () => {
     expect(canInviteRole("superadmin", "admin")).toBe(true);
     expect(canInviteRole("superadmin", "user")).toBe(true);
   });
-  it("admin convida só usuário", () => {
+  it("admin convida usuário e também outro admin (da mesma família)", () => {
     expect(canInviteRole("admin", "user")).toBe(true);
-    expect(canInviteRole("admin", "admin")).toBe(false);
+    expect(canInviteRole("admin", "admin")).toBe(true);
   });
   it("usuário não convida", () => {
     expect(canInviteRole("user", "user")).toBe(false);
@@ -58,10 +58,20 @@ describe("bloqueio", () => {
 });
 
 describe("visibilidade", () => {
-  const filho = { id: "u", role: "user" as const, createdBy: "a1" };
-  it("admin não vê filho de outro admin", () => {
-    expect(canViewUser({ id: "a1", role: "admin" }, filho)).toBe(true);
-    expect(canViewUser({ id: "a2", role: "admin" }, filho)).toBe(false);
+  const filho = { id: "u", role: "user" as const, createdBy: "a1", groupId: "fam1" };
+  it("admin vê os filhos da sua família, inclusive os que outro admin da família convidou", () => {
+    expect(canViewUser({ id: "a1", role: "admin", groupId: "fam1" }, filho)).toBe(true);
+    expect(canViewUser({ id: "a1b", role: "admin", groupId: "fam1" }, filho)).toBe(true);
+  });
+  it("admin de outra família não vê o filho", () => {
+    expect(canViewUser({ id: "a2", role: "admin", groupId: "fam2" }, filho)).toBe(false);
+  });
+  it("admin sem família não vê filho nenhum", () => {
+    expect(canViewUser({ id: "a3", role: "admin", groupId: null }, { ...filho, groupId: null })).toBe(false);
+    expect(canViewUser({ id: "a3", role: "admin" }, filho)).toBe(false);
+  });
+  it("admin não vê outro admin pela regra de filho", () => {
+    expect(canViewUser({ id: "a1", role: "admin", groupId: "fam1" }, { id: "a1b", role: "admin", createdBy: "s", groupId: "fam1" })).toBe(false);
   });
   it("superadmin vê todos e filho vê só a si", () => {
     expect(canViewUser({ id: "s", role: "superadmin" }, filho)).toBe(true);
@@ -79,21 +89,22 @@ describe("barra de baixo", () => {
 });
 
 describe("tarefas do filho", () => {
-  const filho = { id: "u", role: "user" as const, createdBy: "a1" };
-  it("admin não grava tarefa em filho de outro admin", () => {
-    expect(canManageTasks({ id: "a1", role: "admin" }, filho)).toBe(true);
-    expect(canManageTasks({ id: "a2", role: "admin" }, filho)).toBe(false);
+  const filho = { id: "u", role: "user" as const, createdBy: "a1", groupId: "fam1" };
+  it("admin da família grava tarefa; admin de outra família não", () => {
+    expect(canManageTasks({ id: "a1", role: "admin", groupId: "fam1" }, filho)).toBe(true);
+    expect(canManageTasks({ id: "a1b", role: "admin", groupId: "fam1" }, filho)).toBe(true);
+    expect(canManageTasks({ id: "a2", role: "admin", groupId: "fam2" }, filho)).toBe(false);
   });
   it("superadmin mexe em qualquer filho", () => {
     expect(canManageTasks({ id: "s", role: "superadmin" }, filho)).toBe(true);
   });
   it("o filho não mexe nem nas próprias tarefas", () => {
-    expect(canManageTasks({ id: "u", role: "user" }, filho)).toBe(false);
+    expect(canManageTasks({ id: "u", role: "user", groupId: "fam1" }, filho)).toBe(false);
   });
   it("tarefa só existe para filho, nunca para admin", () => {
-    const outroAdmin = { id: "a3", role: "admin" as const, createdBy: "s" };
+    const outroAdmin = { id: "a3", role: "admin" as const, createdBy: "s", groupId: "fam3" };
     expect(canManageTasks({ id: "s", role: "superadmin" }, outroAdmin)).toBe(false);
-    expect(canManageTasks({ id: "a3", role: "admin" }, outroAdmin)).toBe(false);
+    expect(canManageTasks({ id: "a3", role: "admin", groupId: "fam3" }, outroAdmin)).toBe(false);
   });
 });
 

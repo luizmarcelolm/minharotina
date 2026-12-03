@@ -1,5 +1,3 @@
-import { InviteBox } from "@/components/InviteBox";
-import { OpenInvites } from "@/components/OpenInvites";
 import { AdminList, ErrorList } from "@/components/SystemLists";
 import { formatDateTime } from "@/lib/format";
 import { listErrors, purgeOldErrors } from "@/server/errors";
@@ -7,7 +5,7 @@ import { requirePageUser } from "@/server/session";
 import { listAdmins, systemStats } from "@/server/system";
 
 export default async function SistemaPage() {
-  const user = await requirePageUser(["superadmin"]);
+  await requirePageUser(["superadmin"]);
   await purgeOldErrors();
   const [stats, errors, admins] = await Promise.all([systemStats(), listErrors(), listAdmins()]);
 
@@ -30,8 +28,7 @@ export default async function SistemaPage() {
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Admins</h2>
-        <InviteBox role="admin" label="Convidar admin" />
-        <OpenInvites creatorId={user.id} />
+        <p className="text-sm text-slate-400">Para convidar alguém, use Perfil.</p>
         <AdminList admins={admins} />
       </section>
       <section className="space-y-3">

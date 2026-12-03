@@ -11,15 +11,23 @@ O nome na tela, no ícone e no título do navegador é **Minha Rotina**. O plano
 
 | Papel | O que faz |
 | --- | --- |
-| **Superadmin** | Convida admin e usuário. Cria tarefas e acompanha qualquer usuário. Bloqueia e desbloqueia admins, vê erros e contas na tela **Sistema**. Exclui qualquer conta, menos a própria. |
-| **Admin** | Convida usuários. Cria tarefas e acompanha os usuários que convidou. Exclui os que convidou. |
+| **Superadmin** | Convida admin ou usuário (escolhe o tipo ao gerar o link). Cria tarefas e acompanha qualquer usuário. Bloqueia e desbloqueia admins, vê erros e contas na tela **Sistema**. Exclui qualquer conta, menos a própria. |
+| **Admin** | Convida usuário (filho) ou outro admin. Cria tarefas e acompanha os filhos da sua família. Exclui os usuários que convidou. |
 | **Usuário** (filho) | Vê só o dia de hoje e marca **Feito** ou **Desfazer**. |
+
+**Família:** um admin convidado por outro admin entra na mesma família (por exemplo, pai e mãe) e
+os dois veem e cuidam dos mesmos filhos, inclusive os que o outro convidou. Admins de famílias
+diferentes não veem os filhos um do outro. Um admin convidado pelo superadmin começa uma família nova.
+
+O convite é gerado em **Perfil**, escolhendo se quem abrir o link entra como **Admin** ou como
+**Usuário (filho)**.
 
 Só existe conta por convite: link de uso único, que vale 24 horas. A primeira conta
 (superadmin) nasce pelo comando `npm run create-superadmin`.
 
 **Excluir uma conta apaga também as contas que ela convidou**, com tarefas, marcações e fotos.
-Não dá para desfazer.
+Não dá para desfazer. Um co-admin não é levado junto quando o admin que o convidou é excluído, nem os
+filhos que ele mesmo convidou.
 
 ## Tecnologia
 
@@ -75,7 +83,7 @@ Requisitos: Node 22 ou mais novo e um banco Postgres no [Neon](https://neon.tech
    ```
 
    Abra `http://localhost:3000` e entre com o superadmin. Em **Perfil**, gere o convite de um
-   usuário; em **Sistema**, o de um admin.
+   usuário ou de um admin.
 
 ## Comandos
 

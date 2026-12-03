@@ -25,11 +25,21 @@ export async function createAccount(input: {
   name: string;
   role: "superadmin" | "admin" | "user";
   createdBy: string | null;
+  /** Família. Se faltar: admin funda a própria; filho entra na de quem o convidou. */
+  groupId?: string | null;
 }) {
   const { email, name, role, createdBy } = input;
   const id = crypto.randomUUID();
+  let groupId = input.groupId;
+  if (groupId === undefined) {
+    if (role === "admin") groupId = id;
+    else if (role === "user" && createdBy) {
+      const [creator] = await db.select({ g: schema.user.groupId }).from(schema.user).where(eq(schema.user.id, createdBy));
+      groupId = creator?.g ?? null;
+    } else groupId = null;
+  }
   await db.batch([
-    db.insert(schema.user).values({ id, name, email, role, createdBy }),
+    db.insert(schema.user).values({ id, name, email, role, createdBy, groupId }),
     db.insert(schema.account).values({
       id: crypto.randomUUID(),
       accountId: id,
@@ -86,6 +96,17 @@ export async function userExists(userId: string): Promise<boolean> {
 export async function createdByOf(userId: string): Promise<string | null> {
   const [row] = await db.select({ by: schema.user.createdBy }).from(schema.user).where(eq(schema.user.id, userId));
   return row?.by ?? null;
+}
+
+export async function idByEmail(email: string): Promise<string> {
+  const [row] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email));
+  if (!row) throw new Error(`conta de teste não encontrada: ${email}`);
+  return row.id;
+}
+
+export async function groupOf(userId: string): Promise<string | null> {
+  const [row] = await db.select({ g: schema.user.groupId }).from(schema.user).where(eq(schema.user.id, userId));
+  return row?.g ?? null;
 }
 
 export async function checksOfUser(userId: string) {

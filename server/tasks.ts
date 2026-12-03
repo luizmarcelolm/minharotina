@@ -10,12 +10,13 @@ const { user, task, taskCheck } = schema;
 export type TaskRow = typeof task.$inferSelect;
 export type Child = { id: string; name: string };
 
-/** Filhos que o ator pode ver: superadmin todos; admin só os que convidou. */
+/** Filhos que o ator pode ver: superadmin todos; admin os da sua família. */
 export async function listChildren(actor: Actor): Promise<Child[]> {
+  if (actor.role === "admin" && !actor.groupId) return [];
   const where =
     actor.role === "superadmin"
       ? eq(user.role, "user")
-      : and(eq(user.role, "user"), eq(user.createdBy, actor.id));
+      : and(eq(user.role, "user"), eq(user.groupId, actor.groupId ?? ""));
   return db.select({ id: user.id, name: user.name }).from(user).where(where).orderBy(asc(user.name));
 }
 
@@ -25,7 +26,7 @@ export async function listTasks(childId: string): Promise<TaskRow[]> {
 
 async function targetOf(childId: string) {
   const [row] = await db
-    .select({ id: user.id, role: user.role, createdBy: user.createdBy })
+    .select({ id: user.id, role: user.role, createdBy: user.createdBy, groupId: user.groupId })
     .from(user)
     .where(eq(user.id, childId))
     .limit(1);
