@@ -15,7 +15,7 @@ import { listTasks } from "./tasks";
 
 const { taskCheck } = schema;
 
-export type ProgressView = { period: Period; progress: Progress; items: DayItem[]; today: string };
+export type ProgressView = { period: Period; progress: Progress; items: DayItem[]; itemsByDate: Record<string, DayItem[]>; today: string };
 
 /**
  * Andamento de um filho no período atual. Só lê: não cria marcação nenhuma.
@@ -42,10 +42,18 @@ export async function loadProgress(childId: string, period: Period, now = new Da
   }));
   const checks = checkRows.map((c) => ({ ...c, status: c.status as CheckStatus }));
 
+  const progress = computeProgress({ tasks, checks, from, to, today });
   return {
     period,
     today,
-    progress: computeProgress({ tasks, checks, from, to, today }),
+    progress,
     items: period === "dia" ? itemsForDate(today, tasks, checks) : [],
+    // Semana e mês: as tarefas de cada dia que já chegou, para abrir ao tocar no calendário.
+    itemsByDate:
+      period === "dia"
+        ? {}
+        : Object.fromEntries(
+            progress.days.filter((day) => !day.future).map((day) => [day.date, itemsForDate(day.date, tasks, checks)]),
+          ),
   };
 }
