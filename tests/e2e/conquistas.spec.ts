@@ -58,6 +58,7 @@ test("ranking da família: o filho vê os irmãos e o admin liga e desliga", asy
     const row = ana.page.locator("li[data-status]", { hasText: name });
     if (await row.getByRole("button", { name: "Feito" }).count()) await row.getByRole("button", { name: "Feito" }).click();
   }
+  await expect(ana.page.getByTestId("award-popup")).toBeVisible(); // a estrela já está gravada
   await ana.page.getByRole("link", { name: "Conquistas" }).click();
   const rows = ana.page.locator("[data-ranking-row]");
   await expect(rows).toHaveCount(2);
@@ -66,7 +67,9 @@ test("ranking da família: o filho vê os irmãos e o admin liga e desliga", asy
 
   const admin = await openAs(browser, emails.admin);
   await admin.page.getByRole("link", { name: "Conquistas" }).click();
+  await expect(admin.page).toHaveURL(/\/conquistas$/);
   await admin.page.getByRole("link", { name: "Ana C" }).click();
+  await expect(admin.page).toHaveURL(/conquistas\?filho=/);
   await expect(admin.page.getByTestId("count-star")).toHaveText("1");
   await admin.page.getByRole("switch", { name: /ranking/i }).click();
   await expect(admin.page.getByText("O ranking está desligado")).toBeVisible();
