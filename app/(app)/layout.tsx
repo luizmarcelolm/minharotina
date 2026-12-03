@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const photoVersion = await getPhotoVersion(user.id);
 
   return (
-    <div className="mx-auto min-h-dvh max-w-md pb-20">
+    <div className="mx-auto max-w-md pb-20">
       <ProfileBar name={user.name} photoVersion={photoVersion} />
       <main className="space-y-4 px-4 py-2">{children}</main>
       <BottomNav items={items} />
