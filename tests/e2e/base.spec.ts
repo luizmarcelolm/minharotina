@@ -121,9 +121,9 @@ test("fluxo de convites, papéis e bloqueio", async ({ page, browser }) => {
   const userLink = await newInviteLink(admin.page, "user");
   const child = await signUp(browser, userLink, "Filho Teste", userEmail);
 
-  // Filho: sem barra, sem Tarefas, sem Sistema.
+  // Filho: só as abas Tarefas e Perfil; sem a tela de tarefas do admin nem Sistema.
   await expect(child.page.getByText("Nada para hoje.")).toBeVisible();
-  await expect(child.page.locator("nav")).toHaveCount(0);
+  await expect(child.page.locator("nav a")).toHaveText(["Tarefas", "Perfil"]);
   for (const path of ["/tarefas", "/sistema"]) {
     await child.page.goto(path);
     await expect(child.page).toHaveURL(/\/hoje$/);
