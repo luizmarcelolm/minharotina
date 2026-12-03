@@ -37,7 +37,10 @@ export async function createInvite(
   // Convite de admin: só vale como filho liberado o que quem convida enxerga.
   let access: string[] | null = null;
   if (role === "admin" && accessChildIds) {
-    const visible = new Set((await listChildren(actor)).map((child) => child.id));
+    // Superadmin só passa filhos que ainda não têm família; admin, os que ele enxerga.
+    const visible = new Set(
+      (await listChildren(actor)).filter((child) => actor.role !== "superadmin" || !child.groupId).map((child) => child.id),
+    );
     access = accessChildIds.filter((id) => visible.has(id));
   }
   const token = newToken();

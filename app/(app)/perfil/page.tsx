@@ -38,7 +38,9 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         <InviteBox
           viewer={user.role}
           pendingChildren={pendingChildren}
-          familyChildren={familyChildren.map((c) => ({ id: c.id, name: c.name }))}
+          familyChildren={familyChildren
+            .filter((c) => user.role !== "superadmin" || !c.groupId)
+            .map((c) => ({ id: c.id, name: c.name }))}
           defaultChildId={filho}
         />
       </section>

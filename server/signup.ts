@@ -1,9 +1,9 @@
 import { hashPassword } from "better-auth/crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { membershipFor } from "../lib/groups";
 import { isRole } from "../lib/permissions";
 import { signupSchema } from "../lib/schemas";
-import { familyChildIds, visibleChildIds } from "./access";
+import { childIdsWithoutFamily, visibleChildIds } from "./access";
 import { auth } from "./auth";
 import { db, schema } from "./db";
 import { claimInvite, releaseInvite } from "./invites";
@@ -67,11 +67,16 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
       userId = crypto.randomUUID();
       const membership = membershipFor(creator, claimed.role, userId);
       // Admin que entra numa família vê só os filhos escolhidos no convite (sem escolha: os que quem convidou vê).
+      // Convite do superadmin: o admin abre a própria família e os filhos escolhidos passam a ser dela.
+      // Convite de admin: o novo admin entra na família e vê só os filhos escolhidos.
       let access: string[] = [];
-      if (claimed.role === "admin" && membership.groupId && creator.role === "admin" && creator.groupId) {
-        access = claimed.accessChildIds
-          ? await familyChildIds(creator.groupId, claimed.accessChildIds)
-          : await visibleChildIds(creator);
+      let moveToFamily: string[] = [];
+      if (claimed.role === "admin") {
+        if (creator.role === "superadmin") moveToFamily = await childIdsWithoutFamily(claimed.accessChildIds ?? []);
+        else if (creator.role === "admin") {
+          const visible = await visibleChildIds(creator);
+          access = claimed.accessChildIds ? claimed.accessChildIds.filter((id) => visible.includes(id)) : visible;
+        }
       }
       await db.batch([
         db.insert(schema.user).values({
@@ -91,6 +96,9 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
           password: passwordHash,
         }),
         db.update(schema.invite).set({ usedBy: userId }).where(eq(schema.invite.id, claimed.id)),
+        ...(moveToFamily.length
+          ? [db.update(schema.user).set({ groupId: userId }).where(inArray(schema.user.id, moveToFamily))]
+          : []),
         ...(access.length ? [db.insert(schema.adminChildAccess).values(access.map((childId) => ({ adminId: userId, childId })))] : []),
       ]);
     }

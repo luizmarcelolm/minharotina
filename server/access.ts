@@ -1,11 +1,11 @@
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { db, schema } from "./db";
 
 const { adminChildAccess, user } = schema;
 
 /**
- * Filhos que um admin enxerga além dos que ele mesmo criou, ou null se ele vê a família toda.
- * O admin fundador (o que abriu a família) vê todos; o que entrou por convite vê só os escolhidos.
+ * Admin que entrou por convite numa família vê só os filhos escolhidos (e os que criou): devolve essa lista.
+ * Admin que abriu a família vê todos: devolve null.
  */
 export async function accessIdsFor(admin: { id: string; role: string; groupId: string | null }): Promise<string[] | null> {
   if (admin.role !== "admin" || !admin.groupId || admin.groupId === admin.id) return null;
@@ -14,6 +14,16 @@ export async function accessIdsFor(admin: { id: string; role: string; groupId: s
     .from(adminChildAccess)
     .where(eq(adminChildAccess.adminId, admin.id));
   return rows.map((r) => r.childId);
+}
+
+/** Dos ids pedidos, os filhos que ainda não têm família (os do superadmin). */
+export async function childIdsWithoutFamily(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.role, "user"), isNull(user.groupId), inArray(user.id, ids)));
+  return rows.map((r) => r.id);
 }
 
 /** Dos ids pedidos, os que são mesmo filhos da família (descarta o resto). */
@@ -35,11 +45,10 @@ export async function allFamilyChildIds(groupId: string): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-/** Filhos que `creator` vê agora: a família toda se for o fundador; senão os escolhidos e os que ele criou. */
+/** Filhos que `creator` vê agora: a família toda ou, se entrou por convite, só os escolhidos e os que criou. */
 export async function visibleChildIds(creator: { id: string; role: string; groupId: string | null }): Promise<string[]> {
   if (!creator.groupId) return [];
   const access = await accessIdsFor(creator);
-  if (access === null) return allFamilyChildIds(creator.groupId);
   const rows = await db
     .select({ id: user.id })
     .from(user)
@@ -47,7 +56,7 @@ export async function visibleChildIds(creator: { id: string; role: string; group
       and(
         eq(user.groupId, creator.groupId),
         eq(user.role, "user"),
-        or(eq(user.createdBy, creator.id), access.length ? inArray(user.id, access) : undefined),
+        access ? or(eq(user.createdBy, creator.id), access.length ? inArray(user.id, access) : undefined) : undefined,
       ),
     );
   return rows.map((r) => r.id);

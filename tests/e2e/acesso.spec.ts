@@ -90,3 +90,37 @@ test("filho criado pela esposa também aparece para o admin", async ({ browser }
   await esposa.context.close();
   await admin.context.close();
 });
+
+test("superadmin convida admin e escolhe os filhos que ele vai ver", async ({ browser }) => {
+  const superEmail = testEmail("a-super");
+  const guestEmail = testEmail("a-convidada");
+  const superId = await createAccount({ email: superEmail, name: "Super AC", role: "superadmin", createdBy: null });
+  await createAccount({ email: testEmail("a-k1"), name: "Kiko AC", role: "user", createdBy: superId });
+  await createAccount({ email: testEmail("a-k2"), name: "Lia AC", role: "user", createdBy: superId });
+
+  const sup = await login(browser, superEmail);
+  await sup.page.goto("/perfil");
+  await sup.page.getByRole("radio", { name: "Admin" }).check({ force: true });
+  // Só os filhos criados pelo próprio teste: nunca mexer nos dados reais do banco.
+  await sup.page.getByRole("checkbox", { name: "Kiko AC" }).check({ force: true });
+  await sup.page.getByRole("button", { name: "Gerar convite de admin" }).click();
+  const link = await sup.page.getByLabel("Link do convite").inputValue();
+
+  const context = await browser.newContext({ ...test.info().project.use });
+  const page = await context.newPage();
+  await page.goto(link);
+  await page.getByLabel("Nome").fill("Convidada AC");
+  await page.getByLabel("E-mail").fill(guestEmail);
+  await page.getByLabel(/Senha/).fill(PASSWORD);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/\/hoje$/);
+  await expect(page.getByText("Rotina de Kiko AC", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lia AC")).toHaveCount(0);
+  await context.close();
+  // Superadmin continua vendo todos os filhos.
+  await sup.page.goto("/tarefas");
+  const chooser = sup.page.getByRole("navigation", { name: "Escolher filho" });
+  await expect(chooser.getByRole("link", { name: /Kiko AC/ })).toBeVisible();
+  await expect(chooser.getByRole("link", { name: /Lia AC/ })).toBeVisible();
+  await sup.context.close();
+});

@@ -37,8 +37,11 @@ export function InviteBox({ viewer, pendingChildren, familyChildren = [], defaul
   const [state, setState] = useState<InviteFormState>({});
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
-  // Convite de admin: quais filhos ele vai ver. Começa com todos marcados.
-  const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
+  // Convite de admin: quais filhos ele vai ver. Admin começa com todos marcados; superadmin, com nenhum
+  // (passar um filho para a família de outro admin tem de ser escolha explícita).
+  const [picked, setPicked] = useState<Set<string>>(
+    () => new Set(viewer === "superadmin" ? [] : familyChildren.map((c) => c.id)),
+  );
   const options = OPTIONS[viewer];
   const chosen = options.find((option) => option.value === role)!;
   const childName = pendingChildren.find((c) => c.id === childId)?.name;
@@ -52,7 +55,7 @@ export function InviteBox({ viewer, pendingChildren, familyChildren = [], defaul
           role,
           needsChild ? childId : undefined,
           needsChild ? showInRanking : undefined,
-          !needsChild && viewer === "admin" ? familyChildren.filter((c) => !unchecked.has(c.id)).map((c) => c.id) : undefined,
+          !needsChild ? familyChildren.filter((c) => picked.has(c.id)).map((c) => c.id) : undefined,
         )));
   }
 
@@ -119,7 +122,7 @@ export function InviteBox({ viewer, pendingChildren, familyChildren = [], defaul
           </label>
         ))}
 
-      {!needsChild && viewer === "admin" && familyChildren.length > 0 && (
+      {!needsChild && familyChildren.length > 0 && (
         <fieldset className="space-y-2">
           <legend className="mb-1 font-semibold">Quais filhos essa pessoa vai ver?</legend>
           <div className="flex flex-wrap gap-2">
@@ -127,10 +130,10 @@ export function InviteBox({ viewer, pendingChildren, familyChildren = [], defaul
               <label key={child.id} className="relative">
                 <input
                   type="checkbox"
-                  checked={!unchecked.has(child.id)}
+                  checked={picked.has(child.id)}
                   onChange={() => {
                     setState({});
-                    setUnchecked((current) => {
+                    setPicked((current) => {
                       const next = new Set(current);
                       if (!next.delete(child.id)) next.add(child.id);
                       return next;
@@ -144,7 +147,11 @@ export function InviteBox({ viewer, pendingChildren, familyChildren = [], defaul
               </label>
             ))}
           </div>
-          <p className="text-sm text-slate-400">Dá para mudar depois, em Admins da família.</p>
+          <p className="text-sm text-slate-400">
+            {viewer === "superadmin"
+              ? "Os filhos marcados passam a ser da família dessa pessoa. Você continua vendo todos."
+              : "Dá para mudar depois, em Admins da família."}
+          </p>
         </fieldset>
       )}
 
