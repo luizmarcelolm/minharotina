@@ -63,6 +63,22 @@ describe("visibilidade", () => {
     expect(canViewUser({ id: "a1", role: "admin", groupId: "fam1" }, filho)).toBe(true);
     expect(canViewUser({ id: "a1b", role: "admin", groupId: "fam1" }, filho)).toBe(true);
   });
+  it("admin que entrou por convite com lista só vê os filhos da lista", () => {
+    const esposa = { id: "a1b", role: "admin" as const, groupId: "fam1", accessIds: ["u"] };
+    expect(canViewUser(esposa, filho)).toBe(true);
+    expect(canViewUser(esposa, { ...filho, id: "outro" })).toBe(false);
+    expect(canViewUser({ ...esposa, accessIds: [] }, filho)).toBe(false);
+  });
+  it("admin com lista vê o filho que ele mesmo criou, mesmo fora da lista", () => {
+    const esposa = { id: "a1b", role: "admin" as const, groupId: "fam1", accessIds: [] };
+    expect(canViewUser(esposa, { ...filho, id: "novo", createdBy: "a1b" })).toBe(true);
+  });
+  it("admin sem lista (fundador) vê a família toda", () => {
+    expect(canViewUser({ id: "a1", role: "admin", groupId: "fam1", accessIds: null }, { ...filho, id: "qualquer" })).toBe(true);
+  });
+  it("lista não dá acesso a filho de outra família", () => {
+    expect(canViewUser({ id: "a1b", role: "admin", groupId: "fam1", accessIds: ["u"] }, { ...filho, groupId: "fam2" })).toBe(false);
+  });
   it("admin de outra família não vê o filho", () => {
     expect(canViewUser({ id: "a2", role: "admin", groupId: "fam2" }, filho)).toBe(false);
   });

@@ -125,6 +125,8 @@ export const invite = pgTable(
     /** Convite de filho: o filho (ainda sem conta) que quem abrir o link vai assumir. */
     childId: text("child_id").references(() => user.id, { onDelete: "cascade" }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** Convite de admin: os filhos que ele vai ver. Vazio/nulo: os que quem convidou vê. */
+    accessChildIds: text("access_child_ids").array(),
     tokenHash: text("token_hash").notNull(),
   },
   (t) => [
@@ -241,4 +243,22 @@ export const dayExcuse = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("day_excuse_user_date_idx").on(t.userId, t.date)],
+);
+
+/**
+ * Admin da mesma família que vê só alguns filhos (o admin fundador vê todos, sem linhas aqui).
+ * Cada linha: este admin enxerga e cuida deste filho.
+ */
+export const adminChildAccess = pgTable(
+  "admin_child_access",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminId: text("admin_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    childId: text("child_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("admin_child_access_idx").on(t.adminId, t.childId), index("admin_child_access_child_idx").on(t.childId)],
 );

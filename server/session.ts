@@ -2,6 +2,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { canLogin, isRole, type Role } from "../lib/permissions";
+import { accessIdsFor } from "./access";
 import { auth } from "./auth";
 
 export type CurrentUser = {
@@ -11,6 +12,8 @@ export type CurrentUser = {
   role: Role;
   /** Família do admin (admins da mesma família veem os mesmos filhos). */
   groupId: string | null;
+  /** Filhos que este admin foi autorizado a ver (null: a família toda). */
+  accessIds: string[] | null;
 };
 
 /**
@@ -22,12 +25,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session) return null;
   const u = session.user as typeof session.user & { role?: unknown; status?: unknown; groupId?: unknown };
   if (!isRole(u.role) || typeof u.status !== "string" || !canLogin(u.status)) return null;
+  const groupId = typeof u.groupId === "string" ? u.groupId : null;
   return {
     id: u.id,
     name: u.name,
     email: u.email,
     role: u.role,
-    groupId: typeof u.groupId === "string" ? u.groupId : null,
+    groupId,
+    accessIds: await accessIdsFor({ id: u.id, role: u.role, groupId }),
   };
 });
 

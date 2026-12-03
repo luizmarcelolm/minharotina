@@ -9,7 +9,7 @@ import {
 } from "../lib/invite";
 import { canInviteRole, type Actor, type InviteRole } from "../lib/permissions";
 import { db, schema } from "./db";
-import { pendingChildFor } from "./tasks";
+import { listChildren, pendingChildFor } from "./tasks";
 
 const { invite, user } = schema;
 
@@ -20,7 +20,13 @@ export type InviteRow = typeof invite.$inferSelect;
  * Convite de filho precisa apontar para um filho sem conta que o ator pode gerir:
  * quem abrir o link assume aquele filho, com as tarefas que ele já tem.
  */
-export async function createInvite(actor: Actor, role: InviteRole, childId?: string, rankingVisible?: boolean) {
+export async function createInvite(
+  actor: Actor,
+  role: InviteRole,
+  childId?: string,
+  rankingVisible?: boolean,
+  accessChildIds?: string[],
+) {
   if (!canInviteRole(actor.role, role)) return null;
   let targetChild: string | null = null;
   if (role === "user") {
@@ -28,11 +34,18 @@ export async function createInvite(actor: Actor, role: InviteRole, childId?: str
     targetChild = childId;
     if (rankingVisible !== undefined) await db.update(user).set({ rankingVisible }).where(eq(user.id, childId));
   }
+  // Convite de admin: só vale como filho liberado o que quem convida enxerga.
+  let access: string[] | null = null;
+  if (role === "admin" && accessChildIds) {
+    const visible = new Set((await listChildren(actor)).map((child) => child.id));
+    access = accessChildIds.filter((id) => visible.has(id));
+  }
   const token = newToken();
   await db.insert(invite).values({
     role,
     createdBy: actor.id,
     childId: targetChild,
+    accessChildIds: access,
     expiresAt: inviteExpiry(new Date()),
     tokenHash: hashToken(token),
   });

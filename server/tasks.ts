@@ -1,4 +1,4 @@
-import { and, asc, eq, max } from "drizzle-orm";
+import { and, asc, eq, inArray, max, or } from "drizzle-orm";
 import { canManageTasks, type Actor } from "../lib/permissions";
 import { dateInSaoPaulo, runsOn, toMask } from "../lib/week";
 import { planTodaySync, type CheckStatus } from "../lib/tasks";
@@ -19,7 +19,14 @@ export async function listChildren(actor: Actor, options: { onlyWithAccount?: bo
   const scope =
     actor.role === "superadmin"
       ? eq(user.role, "user")
-      : and(eq(user.role, "user"), eq(user.groupId, actor.groupId ?? ""));
+      : and(
+          eq(user.role, "user"),
+          eq(user.groupId, actor.groupId ?? ""),
+          // Admin que entrou por convite com lista: só os escolhidos e os que ele mesmo criou.
+          actor.accessIds
+            ? or(eq(user.createdBy, actor.id), actor.accessIds.length ? inArray(user.id, actor.accessIds) : undefined)
+            : undefined,
+        );
   const where = options.onlyWithAccount ? and(scope, eq(user.pending, false)) : scope;
   return db
     .select({ id: user.id, name: user.name, pending: user.pending, groupId: user.groupId, rankingVisible: user.rankingVisible })

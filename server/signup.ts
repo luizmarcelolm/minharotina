@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { membershipFor } from "../lib/groups";
 import { isRole } from "../lib/permissions";
 import { signupSchema } from "../lib/schemas";
+import { familyChildIds, visibleChildIds } from "./access";
 import { auth } from "./auth";
 import { db, schema } from "./db";
 import { claimInvite, releaseInvite } from "./invites";
@@ -65,6 +66,13 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
       }
       userId = crypto.randomUUID();
       const membership = membershipFor(creator, claimed.role, userId);
+      // Admin que entra numa família vê só os filhos escolhidos no convite (sem escolha: os que quem convidou vê).
+      let access: string[] = [];
+      if (claimed.role === "admin" && membership.groupId && creator.role === "admin" && creator.groupId) {
+        access = claimed.accessChildIds
+          ? await familyChildIds(creator.groupId, claimed.accessChildIds)
+          : await visibleChildIds(creator);
+      }
       await db.batch([
         db.insert(schema.user).values({
           id: userId,
@@ -83,6 +91,7 @@ export async function registerWithInvite(token: string, raw: unknown): Promise<S
           password: passwordHash,
         }),
         db.update(schema.invite).set({ usedBy: userId }).where(eq(schema.invite.id, claimed.id)),
+        ...(access.length ? [db.insert(schema.adminChildAccess).values(access.map((childId) => ({ adminId: userId, childId })))] : []),
       ]);
     }
   } catch (error) {

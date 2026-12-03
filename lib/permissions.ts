@@ -1,7 +1,16 @@
 export type Role = "superadmin" | "admin" | "user";
 export type Status = "active" | "blocked";
 
-export type Actor = { id: string; role: Role; groupId?: string | null };
+export type Actor = {
+  id: string;
+  role: Role;
+  groupId?: string | null;
+  /**
+   * Admin que entrou na família por convite: os filhos que ele foi autorizado a ver (além dos que
+   * ele mesmo criou). Nulo ou ausente: vê a família toda, como o admin que abriu a família.
+   */
+  accessIds?: string[] | null;
+};
 export type Target = { id: string; role: Role; createdBy: string | null; groupId?: string | null };
 
 export function isRole(value: unknown): value is Role {
@@ -36,14 +45,15 @@ export function canBlock(actor: Actor, target: Target): boolean {
 }
 
 /**
- * Superadmin enxerga todos. Admin enxerga os filhos da sua família (os que ele e os outros
- * admins da família convidaram). Usuário, só a si mesmo.
+ * Superadmin enxerga todos. Admin enxerga os filhos da sua família; se entrou por convite com
+ * uma lista de filhos, só os dessa lista e os que ele mesmo criou. Usuário, só a si mesmo.
  */
 export function canViewUser(actor: Actor, target: Target): boolean {
   if (actor.id === target.id) return true;
   if (actor.role === "superadmin") return true;
   if (actor.role === "admin") {
-    return target.role === "user" && !!actor.groupId && target.groupId === actor.groupId;
+    if (target.role !== "user" || !actor.groupId || target.groupId !== actor.groupId) return false;
+    return !actor.accessIds || actor.accessIds.includes(target.id) || target.createdBy === actor.id;
   }
   return false;
 }

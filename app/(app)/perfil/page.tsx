@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { AdminAccessForm } from "@/components/AdminAccessForm";
 import { DeleteUserButton } from "@/components/DeleteUserButton";
 import { InviteBox } from "@/components/InviteBox";
 import { OpenInvites } from "@/components/OpenInvites";
 import { SignOutButton } from "@/components/SignOutButton";
 import { requirePageUser } from "@/server/session";
+import { listCoAdmins } from "@/server/access";
 import { listChildren } from "@/server/tasks";
 import { listDeletableUsers } from "@/server/users";
 
@@ -18,7 +20,8 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   }
 
   const { filho } = await searchParams;
-  const pendingChildren = (await listChildren(user)).filter((child) => child.pending);
+  const [familyChildren, coAdmins] = await Promise.all([listChildren(user), listCoAdmins(user)]);
+  const pendingChildren = familyChildren.filter((child) => child.pending);
   const users = await listDeletableUsers(user);
   const roleLabel = { superadmin: "Superadmin", admin: "Admin", user: "Usuário" } as const;
   return (
@@ -32,9 +35,32 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         </Link>
       )}
       <section className="card">
-        <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
+        <InviteBox
+          viewer={user.role}
+          pendingChildren={pendingChildren}
+          familyChildren={familyChildren.map((c) => ({ id: c.id, name: c.name }))}
+          defaultChildId={filho}
+        />
       </section>
       <OpenInvites creatorId={user.id} />
+      {coAdmins.length > 0 && (
+        <section className="card space-y-3">
+          <h2 className="text-xl font-semibold">Admins da família</h2>
+          <ul className="space-y-3">
+            {coAdmins.map((admin) => (
+              <li key={admin.id} data-admin={admin.id} className="space-y-3 rounded-xl bg-slate-800 p-3">
+                <p className="font-semibold">{admin.name}</p>
+                <AdminAccessForm
+                  adminId={admin.id}
+                  adminName={admin.name}
+                  kids={familyChildren.map((c) => ({ id: c.id, name: c.name }))}
+                  selected={admin.childIds}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card space-y-3">
         <h2 className="text-xl font-semibold">{user.role === "superadmin" ? "Contas" : "Usuários"}</h2>
         {users.length === 0 ? (

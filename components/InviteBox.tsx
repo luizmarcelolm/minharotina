@@ -11,6 +11,8 @@ type Props = {
   viewer: "superadmin" | "admin";
   /** Filhos que ainda não têm conta: o link de filho é sempre de um deles. */
   pendingChildren: PendingChild[];
+  /** Todos os filhos que quem convida enxerga: o convite de admin escolhe entre eles. */
+  familyChildren?: { id: string; name: string }[];
   defaultChildId?: string;
 };
 
@@ -25,7 +27,7 @@ const OPTIONS: Record<Props["viewer"], { value: InviteRole; label: string; hint:
   ],
 };
 
-export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
+export function InviteBox({ viewer, pendingChildren, familyChildren = [], defaultChildId }: Props) {
   const [role, setRole] = useState<InviteRole>("user");
   const firstChild = pendingChildren.find((c) => c.id === defaultChildId)?.id ?? pendingChildren[0]?.id ?? "";
   const [childId, setChildId] = useState(firstChild);
@@ -35,6 +37,8 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
   const [state, setState] = useState<InviteFormState>({});
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
+  // Convite de admin: quais filhos ele vai ver. Começa com todos marcados.
+  const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   const options = OPTIONS[viewer];
   const chosen = options.find((option) => option.value === role)!;
   const childName = pendingChildren.find((c) => c.id === childId)?.name;
@@ -44,7 +48,12 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
   function create() {
     setCopied(false);
     setState({});
-    start(async () => setState(await createInviteAction(role, needsChild ? childId : undefined, needsChild ? showInRanking : undefined)));
+    start(async () => setState(await createInviteAction(
+          role,
+          needsChild ? childId : undefined,
+          needsChild ? showInRanking : undefined,
+          !needsChild && viewer === "admin" ? familyChildren.filter((c) => !unchecked.has(c.id)).map((c) => c.id) : undefined,
+        )));
   }
 
   async function copy() {
@@ -109,6 +118,35 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
             </select>
           </label>
         ))}
+
+      {!needsChild && viewer === "admin" && familyChildren.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 font-semibold">Quais filhos essa pessoa vai ver?</legend>
+          <div className="flex flex-wrap gap-2">
+            {familyChildren.map((child) => (
+              <label key={child.id} className="relative">
+                <input
+                  type="checkbox"
+                  checked={!unchecked.has(child.id)}
+                  onChange={() => {
+                    setState({});
+                    setUnchecked((current) => {
+                      const next = new Set(current);
+                      if (!next.delete(child.id)) next.add(child.id);
+                      return next;
+                    });
+                  }}
+                  className="peer sr-only"
+                />
+                <span className="flex min-h-12 cursor-pointer items-center rounded-xl bg-slate-800 px-4 font-semibold text-slate-300 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-white">
+                  {child.name}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="text-sm text-slate-400">Dá para mudar depois, em Admins da família.</p>
+        </fieldset>
+      )}
 
       {needsChild && childId && (
         <label className="flex min-h-12 items-center gap-3 rounded-xl bg-slate-800 px-4">
