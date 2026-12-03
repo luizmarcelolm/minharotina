@@ -16,7 +16,7 @@ export function PeriodTabs({ period, childId }: { period: Period; childId: strin
           href={`/hoje?${new URLSearchParams({ filho: childId, periodo: option.value })}`}
           aria-current={option.value === period ? "page" : undefined}
           className={`flex min-h-12 items-center justify-center rounded-xl font-semibold ${
-            option.value === period ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-300"
+            option.value === period ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300"
           }`}
         >
           {option.label}

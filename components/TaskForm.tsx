@@ -41,7 +41,7 @@ export function TaskForm({ childId, task, submitLabel }: Props) {
                 defaultChecked={current?.days.includes(day)}
                 className="peer sr-only"
               />
-              <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-slate-800 font-semibold text-slate-300 peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-focus-visible:ring-2 peer-focus-visible:ring-white">
+              <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-slate-800 font-semibold text-slate-300 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-white">
                 {label}
               </span>
             </label>

@@ -22,7 +22,7 @@ export function ChildChooser({ options, selectedId, basePath, keep = {} }: Props
             href={`${basePath}?${query}`}
             aria-current={c.id === selectedId ? "page" : undefined}
             className={`flex min-h-12 items-center rounded-xl px-4 font-semibold ${
-              c.id === selectedId ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-300"
+              c.id === selectedId ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300"
             }`}
           >
             {c.name}

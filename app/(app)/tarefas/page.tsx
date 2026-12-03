@@ -36,7 +36,7 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
       {child.pending && (
         <p className="card">
           {child.name} ainda não tem conta.{" "}
-          <Link href={`/perfil?filho=${child.id}`} className="font-semibold text-amber-400 underline">
+          <Link href={`/perfil?filho=${child.id}`} className="font-semibold text-blue-400 underline">
             Gerar o link de cadastro
           </Link>{" "}
           quando as tarefas estiverem prontas.

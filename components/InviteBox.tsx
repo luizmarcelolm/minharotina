@@ -69,7 +69,7 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
                 }}
                 className="peer sr-only"
               />
-              <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-slate-800 px-2 text-center font-semibold text-slate-300 peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-focus-visible:ring-2 peer-focus-visible:ring-white">
+              <span className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-slate-800 px-2 text-center font-semibold text-slate-300 peer-checked:bg-blue-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-white">
                 {option.label}
               </span>
             </label>
@@ -82,7 +82,7 @@ export function InviteBox({ viewer, pendingChildren, defaultChildId }: Props) {
         (pendingChildren.length === 0 ? (
           <p className="rounded-xl bg-slate-800 p-3">
             Todos os seus filhos já têm conta (ou você ainda não criou nenhum).{" "}
-            <Link href="/tarefas" className="font-semibold text-amber-400 underline">
+            <Link href="/tarefas" className="font-semibold text-blue-400 underline">
               Crie o filho e as tarefas primeiro
             </Link>
             , depois volte aqui para gerar o link.

@@ -12,7 +12,7 @@ export function Avatar({ name, photoVersion }: Props) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-10 items-center justify-center rounded-full bg-amber-500 text-lg font-bold text-slate-950"
+      className="flex size-10 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white"
     >
       {initialOf(name)}
     </span>
