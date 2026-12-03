@@ -1,6 +1,5 @@
 import { DeleteUserButton } from "@/components/DeleteUserButton";
 import { InviteBox } from "@/components/InviteBox";
-import { ProfileSettings } from "@/components/ProfileSettings";
 import { OpenInvites } from "@/components/OpenInvites";
 import { SignOutButton } from "@/components/SignOutButton";
 import { requirePageUser } from "@/server/session";
@@ -13,7 +12,6 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
     return (
       <>
         <h1 className="text-3xl font-bold">Perfil</h1>
-        <ProfileSettings name={user.name} />
         <SignOutButton />
       </>
     );
@@ -26,7 +24,6 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
-      <ProfileSettings name={user.name} />
       <section className="card">
         <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
       </section>
