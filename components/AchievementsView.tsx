@@ -8,41 +8,6 @@ const monthName = (key: string) =>
   new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
 const shortDate = (date: string) => `${date.slice(8)}/${date.slice(5, 7)}`;
 
-function Bar({ value, total }: { value: number; total: number }) {
-  return (
-    <div className="h-2 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
-      <div className="h-full rounded-full bg-green-500" style={{ width: `${total > 0 ? (value / total) * 100 : 0}%` }} />
-    </div>
-  );
-}
-
-type Goal = { kind: "star" | "medal" | "trophy"; title: string; text: string; value: number; total: number; earned: boolean };
-
-function GoalRow({ goal }: { goal: Goal }) {
-  return (
-    <li className="flex items-center gap-3">
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-slate-800">
-        <AwardIcon kind={goal.kind} className="size-8" locked={!goal.earned} />
-      </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-semibold">{goal.title}</p>
-        <p className={`text-sm ${goal.earned ? "text-green-400" : "text-slate-400"}`}>{goal.text}</p>
-        {!goal.earned && goal.total > 0 && <Bar value={goal.value} total={goal.total} />}
-      </div>
-    </li>
-  );
-}
-
-function periodGoal(kind: "medal" | "trophy", p: View["week"], done: string, noun: string, minStars: number): Goal {
-  const total = p.stars + p.failed + p.remaining;
-  let text: string;
-  if (p.earned) text = done;
-  else if (p.failed > 0) text = `Teve falha ${noun}: sem ${kind === "medal" ? "medalha" : "taça"} desta vez.`;
-  else if (p.stars + p.remaining < minStars) text = `Precisa de pelo menos ${minStars} dias com estrela.`;
-  else text = `${p.stars} de ${total} dias com estrela`;
-  return { kind, title: kind === "medal" ? "Medalha da semana" : "Taça do mês", text, value: p.stars, total, earned: p.earned };
-}
-
 function MonthStars({ view }: { view: View }) {
   const dates = monthDates(view.today.slice(0, 7));
   const stars = new Set(view.monthStars);
@@ -142,25 +107,6 @@ export function AchievementsView({
   childId: string;
   isAdmin: boolean;
 }) {
-  const left = view.todayTotal - view.todayDone;
-  const goals: Goal[] = [
-    {
-      kind: "star",
-      title: "Estrela de hoje",
-      text:
-        view.todayTotal === 0
-          ? "Sem tarefas hoje."
-          : left === 0
-            ? "Conquistada!"
-            : `Faltam ${left} ${left === 1 ? "tarefa" : "tarefas"}`,
-      value: view.todayDone,
-      total: view.todayTotal,
-      earned: view.todayTotal > 0 && left === 0,
-    },
-    periodGoal("medal", view.week, "Conquistada!", "nesta semana", 3),
-    periodGoal("trophy", view.month, "Conquistada!", "neste mês", 8),
-  ];
-
   return (
     <div className="space-y-4">
       <section className="card">
@@ -177,15 +123,6 @@ export function AchievementsView({
               </span>
               <span className="text-sm text-slate-400">{label}</span>
             </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="card space-y-4">
-        <h2 className="text-xl font-semibold">Metas</h2>
-        <ul className="space-y-4">
-          {goals.map((goal) => (
-            <GoalRow key={goal.kind} goal={goal} />
           ))}
         </ul>
       </section>

@@ -63,9 +63,12 @@ describe("medalha (semana)", () => {
     const stars = new Set(["2026-12-07", "2026-12-09", "2026-12-11"]);
     expect(evaluateWeek(WEEK, input({ tasks: [segQuaSex], stars })).earned).toBe(true);
   });
-  it("menos de 3 estrelas não dá medalha", () => {
-    const soSeg = task({ days: 0b0000011 });
-    expect(evaluateWeek(WEEK, input({ tasks: [soSeg], stars: new Set(["2026-12-07", "2026-12-08"]) })).earned).toBe(false);
+  it("semana com poucos dias de tarefa vale: segue os dias escolhidos pelos pais", () => {
+    const soSegTer = task({ days: 0b0000011 });
+    expect(evaluateWeek(WEEK, input({ tasks: [soSegTer], stars: new Set(["2026-12-07", "2026-12-08"]) })).earned).toBe(true);
+  });
+  it("semana sem nenhuma tarefa não dá medalha", () => {
+    expect(evaluateWeek(WEEK, input({ tasks: [] })).earned).toBe(false);
   });
   it("semana toda abonada não dá medalha", () => {
     expect(evaluateWeek(WEEK, input({ excused: new Set(days(WEEK, 7)) })).earned).toBe(false);
@@ -92,7 +95,7 @@ describe("taça (mês)", () => {
 
 describe("evaluatePeriod", () => {
   it("conta estrelas, abonos, falhas e o que falta", () => {
-    expect(evaluatePeriod(["star", "excused", "open", "future", "none"], 1)).toEqual({
+    expect(evaluatePeriod(["star", "excused", "open", "future", "none"])).toEqual({
       earned: false,
       stars: 1,
       excused: 1,

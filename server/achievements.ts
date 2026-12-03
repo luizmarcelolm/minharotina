@@ -9,11 +9,9 @@ import {
   weekKey,
   type AchievementInput,
   type AwardKind,
-  type PeriodResult,
 } from "../lib/achievements";
 import type { Actor } from "../lib/permissions";
 import type { CheckStatus } from "../lib/tasks";
-import { itemsForDate } from "../lib/progress";
 import { dateInSaoPaulo } from "../lib/week";
 import { db, schema } from "./db";
 import { toProgressTask } from "./progress";
@@ -136,45 +134,33 @@ export type AchievementsView = {
   /** Dias deste mês com estrela e dias abonados. */
   monthStars: string[];
   monthExcused: string[];
-  week: PeriodResult & { key: string };
-  month: PeriodResult & { key: string };
-  todayDone: number;
-  todayTotal: number;
 };
 
 export async function loadAchievements(childId: string, today = dateInSaoPaulo(new Date())): Promise<AchievementsView> {
-  const wk = weekKey(today);
-  const mk = monthKey(today);
-  const from = [wk, `${mk}-01`].sort()[0];
-  const to = [weekDates(wk)[6], monthDates(mk).at(-1)!].sort().at(-1)!;
-  const [input, rows] = await Promise.all([
-    loadInput(childId, today, from, to),
+  const monthDays = monthDates(monthKey(today));
+  const [input, rows, [starCount]] = await Promise.all([
+    loadInput(childId, today, monthDays[0], monthDays[monthDays.length - 1]),
     db
       .select({ kind: achievement.kind, key: achievement.periodKey })
       .from(achievement)
       .where(and(eq(achievement.userId, childId), inArray(achievement.kind, ["medal", "trophy"])))
       .orderBy(desc(achievement.periodKey)),
+    db
+      .select({ n: count() })
+      .from(achievement)
+      .where(and(eq(achievement.userId, childId), eq(achievement.kind, "star"))),
   ]);
-  const [starCount] = await db
-    .select({ n: count() })
-    .from(achievement)
-    .where(and(eq(achievement.userId, childId), eq(achievement.kind, "star")));
 
   const medals = rows.filter((r) => r.kind === "medal").map((r) => r.key);
   const trophies = rows.filter((r) => r.kind === "trophy").map((r) => r.key);
-  const monthDays = new Set(monthDates(mk));
-  const todayItems = itemsForDate(today, input.tasks, input.checks);
+  const inMonth = new Set(monthDays);
   return {
     today,
     counts: { star: starCount?.n ?? 0, medal: medals.length, trophy: trophies.length },
     medals,
     trophies,
-    monthStars: [...input.stars].filter((d) => monthDays.has(d)).sort(),
-    monthExcused: [...input.excused].filter((d) => monthDays.has(d)).sort(),
-    week: { key: wk, ...evaluateWeek(wk, input) },
-    month: { key: mk, ...evaluateMonth(mk, input) },
-    todayDone: todayItems.filter((i) => i.status === "done").length,
-    todayTotal: todayItems.length,
+    monthStars: [...input.stars].filter((d) => inMonth.has(d)).sort(),
+    monthExcused: [...input.excused].filter((d) => inMonth.has(d)).sort(),
   };
 }
 

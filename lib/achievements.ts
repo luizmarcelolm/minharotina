@@ -11,10 +11,6 @@ import { addDays, datesBetween, monthEnd, weekStart } from "./week";
 
 /** Medalha e taça só olham dias a partir daqui. Antes disso todo mundo começa do zero. */
 export const ACHIEVEMENTS_START = "2026-12-07";
-/** Semana precisa de pelo menos 3 dias com estrela (abonados não contam). */
-export const MIN_WEEK_STARS = 3;
-/** Mês precisa de pelo menos 8 dias com estrela. */
-export const MIN_MONTH_STARS = 8;
 
 export type AwardKind = "star" | "medal" | "trophy";
 
@@ -52,12 +48,16 @@ export type PeriodResult = {
   remaining: number;
 };
 
-export function evaluatePeriod(kinds: DayKind[], minStars: number): PeriodResult {
+/**
+ * Vale ter cumprido todos os dias que têm tarefa, sem nenhuma falha e sem nada pendente.
+ * Precisa de pelo menos uma estrela, para período sem tarefa (ou todo abonado) não dar prêmio.
+ */
+export function evaluatePeriod(kinds: DayKind[]): PeriodResult {
   const count = (kind: DayKind) => kinds.filter((k) => k === kind).length;
   const stars = count("star");
   const failed = count("failed");
   const remaining = count("open") + count("future");
-  return { earned: failed === 0 && remaining === 0 && stars >= minStars, stars, excused: count("excused"), failed, remaining };
+  return { earned: failed === 0 && remaining === 0 && stars >= 1, stars, excused: count("excused"), failed, remaining };
 }
 
 export const weekKey = (date: string) => weekStart(date);
@@ -93,10 +93,10 @@ export function kindsFor(dates: string[], input: AchievementInput): DayKind[] {
 }
 
 export const evaluateWeek = (key: string, input: AchievementInput) =>
-  evaluatePeriod(kindsFor(weekDates(key), input), MIN_WEEK_STARS);
+  evaluatePeriod(kindsFor(weekDates(key), input));
 
 export const evaluateMonth = (key: string, input: AchievementInput) =>
-  evaluatePeriod(kindsFor(monthDates(key), input), MIN_MONTH_STARS);
+  evaluatePeriod(kindsFor(monthDates(key), input));
 
 /** Hoje merece estrela: tem tarefa e todas estão feitas. */
 export function todayEarnsStar(today: string, tasks: ProgressTask[], checks: ProgressCheck[]): boolean {
