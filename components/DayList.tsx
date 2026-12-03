@@ -8,7 +8,7 @@ import { formatTime } from "@/lib/format";
 import type { Awards } from "@/server/achievements";
 import { AwardPopup } from "./AwardPopup";
 import { Confetti } from "./Confetti";
-import { DoneIcon } from "./StatusIcons";
+import { DoneStamp } from "./StatusIcons";
 
 export function DayList({ items }: { items: DayItem[] }) {
   const router = useRouter();
@@ -95,7 +95,6 @@ export function DayList({ items }: { items: DayItem[] }) {
                 >
                   {item.name}
                 </p>
-                {done && item.doneTime && <p className="text-sm font-semibold text-green-400">Concluída às {item.doneTime}</p>}
                 <div className="mt-1 flex items-center gap-4">
                   <button
                     type="button"
@@ -116,9 +115,7 @@ export function DayList({ items }: { items: DayItem[] }) {
                 </div>
               </div>
               {done ? (
-                <span role="img" aria-label="Concluída" className="flex size-12 shrink-0 items-center justify-center">
-                  <DoneIcon />
-                </span>
+                <DoneStamp time={item.doneTime} />
               ) : (
                 <button
                   type="button"

@@ -1,25 +1,28 @@
-/** Ícones de estado da tarefa, iguais na tela do filho e na do admin. */
-
-export function PendingIcon() {
+/** Marca de tarefa concluída, igual na tela do filho e na do admin: um check verde, sem bolinha, com a hora ao lado. */
+export function DoneStamp({ time }: { time?: string }) {
   return (
     <span
-      aria-hidden="true"
-      className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 text-amber-400"
+      role="img"
+      aria-label={time ? `Concluída às ${time}` : "Concluída"}
+      className="flex shrink-0 items-center gap-1.5 text-green-400"
     >
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
+      <svg
+        viewBox="0 0 24 24"
+        className="size-7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4.5 12.75l4.5 4.5 10.5-11" />
       </svg>
-    </span>
-  );
-}
-
-export function DoneIcon() {
-  return (
-    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-green-500 text-white">
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 12.5l4.5 4.5L19 7.5" />
-      </svg>
+      {time && (
+        <span aria-hidden="true" className="text-sm font-semibold tabular-nums">
+          {time}
+        </span>
+      )}
     </span>
   );
 }
