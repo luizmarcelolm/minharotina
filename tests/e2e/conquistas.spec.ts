@@ -75,8 +75,14 @@ test("lista de participantes: foto, nome e totais, sem posição; o admin tira e
   await admin.page.getByRole("link", { name: "Aurelia C" }).click();
   await expect(admin.page).toHaveURL(/conquistas\?filho=/);
   await expect(admin.page.getByTestId("count-star")).toHaveText("1");
-  await admin.page.getByRole("switch", { name: /aparece na lista/i }).click();
-  await expect(admin.page.getByText("Este filho não aparece na lista")).toBeVisible();
+  // A chave fica no topo, junto do filho escolhido; embaixo o admin vê os dois filhos.
+  await expect(admin.page.locator("[data-ranking-row]")).toHaveCount(2);
+  await expect(admin.page.getByRole("switch")).toHaveCount(1);
+  const chave = admin.page.getByRole("switch", { name: /Aurelia C aparece na lista/ });
+  await expect(chave).toHaveAttribute("aria-checked", "true");
+  await chave.click();
+  await expect(chave).toHaveAttribute("aria-checked", "false");
+  await expect(admin.page.locator("[data-ranking-row]")).toHaveCount(2); // continua ali, para poder voltar
 
   // Tirada da lista, ela não vê os outros e os outros não a veem.
   await aurelia.page.reload();
@@ -92,8 +98,10 @@ test("lista de participantes: foto, nome e totais, sem posição; o admin tira e
   expect((await benicio.page.request.get("/api/foto/participante/id-que-nao-existe")).status()).toBe(404);
   await outsider.close();
 
-  await admin.page.getByRole("switch", { name: /aparece na lista/i }).click(); // volta a pôr
-  await expect(admin.page.locator("[data-ranking-row]", { hasText: "Aurelia" })).toHaveCount(1);
+  await chave.click(); // volta a pôr
+  await expect(chave).toHaveAttribute("aria-checked", "true");
+  await aurelia.page.reload();
+  await expect(aurelia.page.locator("[data-ranking-row]", { hasText: "Aurelia" })).toHaveCount(1);
   await aurelia.context.close();
   await benicio.context.close();
   await admin.context.close();

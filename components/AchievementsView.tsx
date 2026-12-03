@@ -3,7 +3,6 @@ import type { AchievementsView as View, Ranking, RankingRow } from "@/server/ach
 import { DAY_LABELS, weekdayOf } from "@/lib/week";
 import { monthDates } from "@/lib/achievements";
 import { AwardIcon } from "./AwardIcons";
-import { RankingToggle } from "./RankingToggle";
 
 const monthName = (key: string) =>
   new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
@@ -75,42 +74,49 @@ function ParticipantPhoto({ row }: { row: RankingRow }) {
       <img
         src={`/api/foto/participante/${row.id}?v=${row.photoVersion}`}
         alt=""
-        className="size-16 rounded-full object-cover"
+        className="size-14 shrink-0 rounded-full object-cover"
       />
     );
   }
   return (
-    <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-full bg-blue-600 text-2xl font-bold text-white">
+    <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xl font-bold text-white">
       {initialOf(row.name)}
     </span>
   );
 }
 
-/** Um cartão por filho: foto, nome e, embaixo, estrelas, medalhas e taças. Ordena, mas não numera. */
-function ParticipantList({ ranking, highlightId }: { ranking: Ranking; highlightId: string }) {
+/**
+ * Um cartão por filho, um embaixo do outro: foto, nome ao lado e, embaixo do nome, estrelas,
+ * medalhas e taças. Ordena, mas não numera. Para o admin, quem está fora da lista aparece apagado.
+ */
+function ParticipantList({ rows, highlightId, isAdmin }: { rows: RankingRow[]; highlightId: string; isAdmin: boolean }) {
   return (
-    <ul className="grid grid-cols-2 gap-3">
-      {ranking.rows.map((row) => (
+    <ul className="space-y-2">
+      {rows.map((row) => (
         <li
           key={row.id}
           data-ranking-row={row.id}
-          className={`flex flex-col items-center gap-2 rounded-2xl bg-slate-900 p-3 ${
-            row.id === highlightId ? "border-2 border-blue-500" : "border-2 border-transparent"
+          className={`flex items-center gap-3 rounded-2xl bg-slate-900 p-2.5 ${
+            row.id === highlightId && !isAdmin ? "border-2 border-blue-500" : "border-2 border-transparent"
           }`}
         >
-          <ParticipantPhoto row={row} />
-          <span className="max-w-full truncate font-semibold">{row.name}</span>
-          <div className="flex w-full justify-around">
-            {([
-              ["star", row.stars, "estrelas"],
-              ["medal", row.medals, "medalhas"],
-              ["trophy", row.trophies, "taças"],
-            ] as const).map(([kind, n, label]) => (
-              <span key={kind} aria-label={`${n} ${label}`} className="flex flex-col items-center gap-0.5">
-                <AwardIcon kind={kind} className="size-6" locked={n === 0} />
-                <span className="text-sm font-bold">{n}</span>
-              </span>
-            ))}
+          <div className={`flex min-w-0 flex-1 items-center gap-3 ${isAdmin && !row.visible ? "opacity-50" : ""}`}>
+            <ParticipantPhoto row={row} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{row.name}</p>
+              <div className="mt-1 flex gap-4">
+                {([
+                  ["star", row.stars, "estrelas"],
+                  ["medal", row.medals, "medalhas"],
+                  ["trophy", row.trophies, "taças"],
+                ] as const).map(([kind, n, label]) => (
+                  <span key={kind} aria-label={`${n} ${label}`} className="flex items-center gap-1 text-sm font-bold">
+                    <AwardIcon kind={kind} className="size-5" locked={n === 0} />
+                    {n}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </li>
       ))}
@@ -121,14 +127,16 @@ function ParticipantList({ ranking, highlightId }: { ranking: Ranking; highlight
 export function AchievementsView({
   view,
   ranking,
+  board,
   childId,
-  childName,
   isAdmin,
 }: {
   view: View;
+  /** O que o filho vê (só usado fora do admin). */
   ranking: Ranking;
+  /** Os filhos do admin, todos, com a chave de entrar na lista. */
+  board: RankingRow[];
   childId: string;
-  childName: string;
   isAdmin: boolean;
 }) {
   return (
@@ -162,16 +170,12 @@ export function AchievementsView({
       {(isAdmin || ranking.enabled) && (
         <section className="card space-y-3">
           <h2 className="text-xl font-semibold">Participantes</h2>
-          {ranking.enabled ? (
-            ranking.rows.length > 0 ? (
-              <ParticipantList ranking={ranking} highlightId={childId} />
-            ) : (
-              <p className="text-slate-400">Ainda não há participantes.</p>
-            )
+          {isAdmin && <p className="text-sm text-slate-400">Seus filhos. Quem está fora da lista aparece apagado.</p>}
+          {(isAdmin ? board : ranking.rows).length > 0 ? (
+            <ParticipantList rows={isAdmin ? board : ranking.rows} highlightId={childId} isAdmin={isAdmin} />
           ) : (
-            <p className="text-slate-400">Este filho não aparece na lista e também não a vê.</p>
+            <p className="text-slate-400">Ainda não há participantes.</p>
           )}
-          {isAdmin && <RankingToggle childId={childId} childName={childName} enabled={ranking.enabled} />}
         </section>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { and, asc, between, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, between, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import {
   evaluateMonth,
   evaluateWeek,
@@ -172,6 +172,8 @@ export type RankingRow = {
   name: string;
   /** Versão da foto (para o navegador recarregar ao trocar); null se não tem foto. */
   photoVersion: number | null;
+  /** Aparece na lista de conquistas (o admin liga e desliga). */
+  visible: boolean;
   stars: number;
   medals: number;
   trophies: number;
@@ -181,33 +183,53 @@ export type Ranking = { enabled: boolean; rows: RankingRow[] };
 
 const MAX_ROWS = 50;
 
+/** Totais de cada filho que bate com `where`, do maior para o menor: estrelas, medalhas, taças, nome. */
+async function statsRows(where: SQL | undefined, limit: number): Promise<RankingRow[]> {
+  const total = (kind: AwardKind) => sql<number>`count(*) filter (where ${achievement.kind} = ${kind})`.mapWith(Number);
+  const [stars, medals, trophies] = [total("star"), total("medal"), total("trophy")];
+  const rows = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      visible: user.rankingVisible,
+      photoAt: profilePhoto.updatedAt,
+      stars,
+      medals,
+      trophies,
+    })
+    .from(user)
+    .leftJoin(achievement, eq(achievement.userId, user.id))
+    .leftJoin(profilePhoto, eq(profilePhoto.userId, user.id))
+    .where(where)
+    .groupBy(user.id, user.name, user.rankingVisible, profilePhoto.updatedAt)
+    .orderBy(desc(stars), desc(medals), desc(trophies), asc(user.name))
+    .limit(limit);
+  return rows.map(({ photoAt, name, ...row }) => ({
+    ...row,
+    name: name.trim().split(/\s+/)[0] ?? name,
+    photoVersion: photoAt ? photoAt.getTime() : null,
+  }));
+}
+
 /**
- * Totais de estrelas, medalhas e taças dos filhos que participam, do maior para o menor.
- * Sem posição: a lista só ordena, não classifica. Quem foi tirado da lista não aparece.
+ * Lista de quem o filho vê: os que participam, do maior para o menor. Sem posição: a lista
+ * só ordena, não classifica. Quem foi tirado da lista não aparece nem a vê.
  */
 export async function loadRanking(childId: string): Promise<Ranking> {
   const [self] = await db.select({ enabled: user.rankingVisible }).from(user).where(eq(user.id, childId)).limit(1);
   const enabled = self?.enabled ?? true;
   if (!enabled) return { enabled, rows: [] };
-  const total = (kind: AwardKind) => sql<number>`count(*) filter (where ${achievement.kind} = ${kind})`.mapWith(Number);
-  const [stars, medals, trophies] = [total("star"), total("medal"), total("trophy")];
-  const rows = await db
-    .select({ id: user.id, name: user.name, photoAt: profilePhoto.updatedAt, stars, medals, trophies })
-    .from(user)
-    .leftJoin(achievement, eq(achievement.userId, user.id))
-    .leftJoin(profilePhoto, eq(profilePhoto.userId, user.id))
-    .where(and(eq(user.role, "user"), eq(user.pending, false), eq(user.status, "active"), eq(user.rankingVisible, true)))
-    .groupBy(user.id, user.name, profilePhoto.updatedAt)
-    .orderBy(desc(stars), desc(medals), desc(trophies), asc(user.name))
-    .limit(MAX_ROWS);
-  return {
-    enabled,
-    rows: rows.map(({ photoAt, name, ...row }) => ({
-      ...row,
-      name: name.trim().split(/\s+/)[0] ?? name,
-      photoVersion: photoAt ? photoAt.getTime() : null,
-    })),
-  };
+  const rows = await statsRows(
+    and(eq(user.role, "user"), eq(user.pending, false), eq(user.status, "active"), eq(user.rankingVisible, true)),
+    MAX_ROWS,
+  );
+  return { enabled, rows };
+}
+
+/** Lista do admin: os filhos dele, todos, com o estado de cada um (na lista ou fora). */
+export async function loadChildrenBoard(childIds: string[]): Promise<RankingRow[]> {
+  if (childIds.length === 0) return [];
+  return statsRows(inArray(user.id, childIds), MAX_ROWS);
 }
 
 /** O admin coloca o filho na lista de conquistas ou o tira dela. */

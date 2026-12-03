@@ -1,8 +1,9 @@
 import { AchievementsView } from "@/components/AchievementsView";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ChildChooser } from "@/components/ChildChooser";
+import { RankingToggle } from "@/components/RankingToggle";
 import { pickChild } from "@/lib/tasks";
-import { loadAchievements, loadRanking } from "@/server/achievements";
+import { loadAchievements, loadChildrenBoard, loadRanking } from "@/server/achievements";
 import { requirePageUser } from "@/server/session";
 import { listChildren } from "@/server/tasks";
 
@@ -16,7 +17,7 @@ export default async function ConquistasPage({ searchParams }: { searchParams: P
       <>
         <AutoRefresh seconds={20} />
         <h1 className="text-3xl font-bold">Conquistas</h1>
-        <AchievementsView view={view} ranking={ranking} childId={user.id} childName={user.name} isAdmin={false} />
+        <AchievementsView view={view} ranking={ranking} childId={user.id} board={[]} isAdmin={false} />
       </>
     );
   }
@@ -33,14 +34,19 @@ export default async function ConquistasPage({ searchParams }: { searchParams: P
       </>
     );
   }
-  const [view, ranking] = await Promise.all([loadAchievements(child.id), loadRanking(child.id)]);
+  const [view, ranking, board] = await Promise.all([
+    loadAchievements(child.id),
+    loadRanking(child.id),
+    loadChildrenBoard(children.map((c) => c.id)),
+  ]);
   return (
     <>
       <AutoRefresh seconds={20} />
       <h1 className="text-3xl font-bold">Conquistas</h1>
       <ChildChooser options={children} selectedId={child.id} basePath="/conquistas" />
       <p className="text-slate-400">Conquistas de {child.name}</p>
-      <AchievementsView view={view} ranking={ranking} childId={child.id} childName={child.name} isAdmin />
+      <RankingToggle childId={child.id} childName={child.name} enabled={child.rankingVisible} />
+      <AchievementsView view={view} ranking={ranking} childId={child.id} board={board} isAdmin />
     </>
   );
 }

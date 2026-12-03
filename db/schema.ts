@@ -242,9 +242,3 @@ export const dayExcuse = pgTable(
   },
   (t) => [uniqueIndex("day_excuse_user_date_idx").on(t.userId, t.date)],
 );
-
-/** Sem uso: a escolha agora é por filho (`user.ranking_visible`). Sai numa limpeza futura, depois do deploy. */
-export const familySetting = pgTable("family_setting", {
-  groupId: text("group_id").primaryKey(),
-  rankingEnabled: boolean("ranking_enabled").notNull().default(true),
-});
