@@ -1,5 +1,6 @@
 import { DeleteUserButton } from "@/components/DeleteUserButton";
 import { InviteBox } from "@/components/InviteBox";
+import { ProfileSettings } from "@/components/ProfileSettings";
 import { OpenInvites } from "@/components/OpenInvites";
 import { requirePageUser } from "@/server/session";
 import { listChildren } from "@/server/tasks";
@@ -7,7 +8,14 @@ import { listDeletableUsers } from "@/server/users";
 
 export default async function PerfilPage({ searchParams }: { searchParams: Promise<{ filho?: string }> }) {
   const user = await requirePageUser();
-  if (user.role === "user") return <h1 className="text-3xl font-bold">Perfil</h1>;
+  if (user.role === "user") {
+    return (
+      <>
+        <h1 className="text-3xl font-bold">Perfil</h1>
+        <ProfileSettings name={user.name} />
+      </>
+    );
+  }
 
   const { filho } = await searchParams;
   const pendingChildren = (await listChildren(user)).filter((child) => child.pending);
@@ -16,6 +24,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <h1 className="text-3xl font-bold">Perfil</h1>
+      <ProfileSettings name={user.name} />
       <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
       <OpenInvites creatorId={user.id} />
       <section className="space-y-3">

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { canLogin, isRole, type Role } from "../lib/permissions";
@@ -12,8 +13,11 @@ export type CurrentUser = {
   groupId: string | null;
 };
 
-/** Lê a sessão e confere papel e bloqueio no banco a cada chamada. */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/**
+ * Lê a sessão e confere papel e bloqueio no banco a cada pedido. O `cache` do React
+ * faz layout e página dividirem a mesma leitura, em vez de repeti-la.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
   const u = session.user as typeof session.user & { role?: unknown; status?: unknown; groupId?: unknown };
@@ -25,7 +29,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     role: u.role,
     groupId: typeof u.groupId === "string" ? u.groupId : null,
   };
-}
+});
 
 /** Para telas: sem sessão vai para o login; papel errado volta para o início. */
 export async function requirePageUser(roles?: Role[]): Promise<CurrentUser> {

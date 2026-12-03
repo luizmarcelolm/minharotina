@@ -65,7 +65,7 @@ export function canDeleteUser(actor: Actor, target: Target): boolean {
 
 export type NavItem = { href: string; label: string };
 
-/** Barra de baixo. Usuário (filho) não tem barra. */
+/** Barra de baixo. O filho tem duas abas: Tarefas e Perfil. */
 export function navFor(role: Role): NavItem[] {
   if (role === "admin") {
     return [
@@ -82,5 +82,8 @@ export function navFor(role: Role): NavItem[] {
       { href: "/perfil", label: "Perfil" },
     ];
   }
-  return [];
+  return [
+    { href: "/hoje", label: "Tarefas" },
+    { href: "/perfil", label: "Perfil" },
+  ];
 }

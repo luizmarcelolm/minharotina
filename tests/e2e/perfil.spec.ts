@@ -74,13 +74,13 @@ async function readOwnPhoto(page: Page, query = "") {
 for (const person of Object.values(people)) {
   test(`${person.role}: vê a inicial, troca a foto e vê a própria foto`, async ({ browser }) => {
     const { context, page } = await openAs(browser, person);
-    const bar = page.getByRole("button", { name: "Abrir perfil" });
+    const bar = page.locator("header");
 
     await expect(bar).toContainText(person.name);
     await expect(bar).toContainText(person.name[0]);
     expect((await readOwnPhoto(page)).status).toBe(404);
 
-    await bar.click();
+    await page.goto("/perfil");
     await page.getByLabel("Escolher foto").setInputFiles({
       name: "grande.png",
       mimeType: "image/png",
@@ -127,11 +127,11 @@ test("um usuário não lê a foto do outro", async ({ browser, request }) => {
 
 test("trocar nome e sair", async ({ browser }) => {
   const { context, page } = await openAs(browser, people.filho);
-  await page.getByRole("button", { name: "Abrir perfil" }).click();
+  await page.goto("/perfil");
   await page.getByLabel("Trocar nome").fill("Carla Nova");
   await page.getByRole("button", { name: "Salvar nome" }).click();
   await expect(page.getByText("Nome atualizado.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Abrir perfil" })).toContainText("Carla Nova");
+  await expect(page.locator("header")).toContainText("Carla Nova");
 
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -142,7 +142,7 @@ test("trocar nome e sair", async ({ browser }) => {
 
 test("recusa arquivo que não é imagem", async ({ browser }) => {
   const { context, page } = await openAs(browser, people.admin);
-  await page.getByRole("button", { name: "Abrir perfil" }).click();
+  await page.goto("/perfil");
   await page.getByLabel("Escolher foto").setInputFiles({
     name: "texto.txt",
     mimeType: "text/plain",
