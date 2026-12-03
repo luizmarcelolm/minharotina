@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { initialOf } from "@/lib/photo";
 import { updateNameAction, uploadPhotoAction, type ProfileFormState } from "@/server/actions/profile";
@@ -18,7 +19,7 @@ export function Avatar({ name, photoVersion, size = "size-10" }: Props & { size?
     <span
       aria-hidden="true"
       className={`${size} flex items-center justify-center rounded-full bg-blue-600 font-bold text-white ${
-        size === "size-10" ? "text-lg" : "text-4xl"
+        size === "size-10" ? "text-lg" : size === "size-32" ? "text-6xl" : "text-4xl"
       }`}
     >
       {initialOf(name)}
@@ -28,6 +29,7 @@ export function Avatar({ name, photoVersion, size = "size-10" }: Props & { size?
 
 /** Topo da tela: foto e nome. Tocar em qualquer um abre o modal de editar o perfil. */
 export function ProfileBar({ name, photoVersion }: Props) {
+  const big = usePathname() === "/perfil";
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [photoMessage, setPhotoMessage] = useState("");
@@ -58,30 +60,31 @@ export function ProfileBar({ name, photoVersion }: Props) {
   }
 
   return (
-    <header className="px-4 py-2">
-      <button
-        type="button"
-        onClick={openModal}
-        aria-label="Editar perfil"
-        aria-haspopup="dialog"
-        className="-mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 active:bg-slate-900"
-      >
-        <Avatar name={name} photoVersion={photoVersion} />
-        <span className="text-lg font-semibold">{name}</span>
-        <svg
-          viewBox="0 0 24 24"
-          className="size-4 text-slate-500"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+    <header className={big ? "px-4 pt-6 pb-2" : "px-4 py-2"}>
+      {big ? (
+        <button
+          type="button"
+          onClick={openModal}
+          aria-label="Editar perfil"
+          aria-haspopup="dialog"
+          className="mx-auto flex w-full flex-col items-center gap-3 rounded-2xl py-2 active:bg-slate-900"
         >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
-        </svg>
-      </button>
+          <Avatar name={name} photoVersion={photoVersion} size="size-32" />
+          <span className="text-2xl font-bold break-words">{name}</span>
+          <span className="text-sm text-slate-500">Toque para editar</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={openModal}
+          aria-label="Editar perfil"
+          aria-haspopup="dialog"
+          className="-mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 active:bg-slate-900"
+        >
+          <Avatar name={name} photoVersion={photoVersion} />
+          <span className="text-lg font-semibold">{name}</span>
+        </button>
+      )}
 
       <dialog
         ref={dialogRef}

@@ -11,7 +11,6 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   if (user.role === "user") {
     return (
       <>
-        <h1 className="text-3xl font-bold">Perfil</h1>
         <SignOutButton />
       </>
     );
@@ -23,7 +22,6 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   const roleLabel = { superadmin: "Superadmin", admin: "Admin", user: "Usuário" } as const;
   return (
     <>
-      <h1 className="text-3xl font-bold">Perfil</h1>
       <section className="card">
         <InviteBox viewer={user.role} pendingChildren={pendingChildren} defaultChildId={filho} />
       </section>
