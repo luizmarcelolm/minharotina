@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "./PasswordInput";
 import { useActionState } from "react";
 import { signupAction, type SignupFormState } from "@/server/actions/signup";
 
@@ -21,14 +22,7 @@ export function SignupForm({ token, defaultName = "" }: { token: string; default
       </label>
       <label className="block space-y-1">
         <span>Senha (mínimo 8 caracteres)</span>
-        <input
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          className="field"
-        />
+        <PasswordInput name="password" autoComplete="new-password" required minLength={8} />
       </label>
       {state.error && (
         <p role="alert" className="text-red-300">

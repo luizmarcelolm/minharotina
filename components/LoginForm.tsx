@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PasswordInput } from "./PasswordInput";
 import { authClient } from "./auth-client";
 
 export function LoginForm() {
@@ -37,7 +38,7 @@ export function LoginForm() {
       </label>
       <label className="block space-y-1">
         <span>Senha</span>
-        <input name="password" type="password" autoComplete="current-password" required className="field" />
+        <PasswordInput name="password" autoComplete="current-password" required />
       </label>
       {error && (
         <p role="alert" className="text-red-300">
